@@ -1,0 +1,9 @@
+*
+!/.gitignore
+!/.gitattributes
+!/README.md
+!/exportar.py
+!/proteger.py
+!/compose.prueba.yaml
+!/copia/
+!/copia/*.bin
