@@ -1,0 +1,50 @@
+# Native helper is the ONLY source of duration. No initial: HA restores edits.
+input_number:
+  danieta_ventilacion_segundos:
+    name: Duración ventilación periódica
+    min: 60
+    max: 3600
+    step: 30
+    mode: box
+    unit_of_measurement: s
+    icon: mdi:timer-outline
+input_boolean:
+  danieta_parametros_inicializados:
+    name: Danieta · Parámetros inicializados
+    icon: mdi:check-circle
+# Startup seeding only, not a physical command. No reset on later restarts.
+automation:
+  - id: danieta_parametros_inicializacion_v1
+    alias: Danieta · Inicializar parámetros
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.danieta_parametros_inicializados
+        state: 'off'
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.danieta_ventilacion_segundos
+        data:
+          value: 600
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.danieta_parametros_inicializados
+# Separate warning, not an automatic movement or notification.
+template:
+  - binary_sensor:
+      - name: Extractor fuera de rango
+        unique_id: danieta_extractor_fuera_rango
+        default_entity_id: binary_sensor.extractor_fuera_de_rango
+        device_class: problem
+        availability: "{{ has_value('cover.extractor_bano') and state_attr('cover.extractor_bano','out_of_range') is not none }}"
+        state: "{{ state_attr('cover.extractor_bano','out_of_range') == true }}"
+  - sensor:
+      - name: Extractor posición física
+        unique_id: danieta_extractor_fisica
+        default_entity_id: sensor.extractor_posicion_fisica
+        unit_of_measurement: '%'
+        availability: "{{ has_value('cover.extractor_bano') and is_number(state_attr('cover.extractor_bano','physical_position')) }}"
+        state: "{{ state_attr('cover.extractor_bano','physical_position') }}"

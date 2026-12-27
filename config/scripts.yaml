@@ -1,0 +1,196 @@
+encender_calefaccion:
+  alias: Encender calefacción
+  description: Control general de suelo. Solo en Invierno; toma la consigna y los termostatos de Automatizaciones.
+  icon: mdi:fire
+  mode: single
+  sequence:
+    - condition: state
+      entity_id: input_boolean.suelo_config_inicializada
+      state: 'on'
+    - condition: state
+      entity_id: input_select.modo_climatizacion
+      state: Invierno
+    - action: script.suelo_control_general
+      data:
+        operacion: calefaccion_on
+apagar_calefaccion:
+  alias: Apagar calefacción
+  description: Control general de suelo. Solo en Invierno; toma la consigna y los termostatos de Automatizaciones.
+  icon: mdi:fire-off
+  mode: single
+  sequence:
+    - condition: state
+      entity_id: input_boolean.suelo_config_inicializada
+      state: 'on'
+    - condition: state
+      entity_id: input_select.modo_climatizacion
+      state: Invierno
+    - action: script.suelo_control_general
+      data:
+        operacion: calefaccion_off
+encender_refrigeracion:
+  alias: Encender refrigeración
+  description: Control general de suelo. Solo en Verano; toma la consigna y los termostatos de Automatizaciones.
+  icon: mdi:snowflake
+  mode: single
+  sequence:
+    - condition: state
+      entity_id: input_boolean.suelo_config_inicializada
+      state: 'on'
+    - condition: state
+      entity_id: input_select.modo_climatizacion
+      state: Verano
+    - action: script.suelo_control_general
+      data:
+        operacion: refrigeracion_on
+apagar_refrigeracion:
+  alias: Apagar refrigeración
+  description: Control general de suelo. Solo en Verano; toma la consigna y los termostatos de Automatizaciones.
+  icon: mdi:snowflake-off
+  mode: single
+  sequence:
+    - condition: state
+      entity_id: input_boolean.suelo_config_inicializada
+      state: 'on'
+    - condition: state
+      entity_id: input_select.modo_climatizacion
+      state: Verano
+    - action: script.suelo_control_general
+      data:
+        operacion: refrigeracion_off
+suelo_control_general:
+  alias: Suelo · Motor interno de climatización
+  description: Motor compartido. Utiliza los cuatro scripts públicos, no este directamente.
+  icon: mdi:cog
+  mode: queued
+  max: 20
+  fields:
+    operacion:
+      name: Operación interna
+      required: true
+      selector:
+        select:
+          options:
+            - calefaccion_on
+            - calefaccion_off
+            - refrigeracion_on
+            - refrigeracion_off
+  sequence:
+    - condition: state
+      entity_id: input_boolean.suelo_config_inicializada
+      state: 'on'
+    - condition: template
+      value_template: '{{ operacion | default('''') in [''calefaccion_on'', ''calefaccion_off'', ''refrigeracion_on'', ''refrigeracion_off''] }}'
+    - variables:
+        operaciones:
+          calefaccion_on:
+            modo: Invierno
+            helper: input_number.suelo_calefaccion_on
+          calefaccion_off:
+            modo: Invierno
+            helper: input_number.suelo_calefaccion_off
+          refrigeracion_on:
+            modo: Verano
+            helper: input_number.suelo_refrigeracion_on
+          refrigeracion_off:
+            modo: Verano
+            helper: input_number.suelo_refrigeracion_off
+        modo_requerido: '{{ operaciones[operacion].modo }}'
+        helper: '{{ operaciones[operacion].helper }}'
+        activar: '{{ operacion != ''calefaccion_off'' }}'
+    - condition: template
+      value_template: '{{ is_state(''input_select.modo_climatizacion'', modo_requerido) and is_state(''input_boolean.suelo_config_inicializada'', ''on'') }}'
+    - if:
+        - condition: template
+          value_template: |-
+            {% set a = states('input_number.suelo_calefaccion_on' if modo_requerido == 'Invierno' else 'input_number.suelo_refrigeracion_on') %}
+            {% set b = states('input_number.suelo_calefaccion_off' if modo_requerido == 'Invierno' else 'input_number.suelo_refrigeracion_off') %}
+            {{ not (is_number(a) and is_number(b) and ((a | float > b | float) if modo_requerido == 'Invierno' else (a | float < b | float))) }}
+      then:
+        - action: system_log.write
+          continue_on_error: true
+          data:
+            level: warning
+            logger: suelo_climatizacion
+            message: 'Suelo: configuración inválida. El encendido debe superar al apagado en invierno y ser inferior en verano.'
+        - stop: Consignas de climatización incoherentes
+          error: true
+    - variables:
+        temperatura: '{{ states(helper) | float }}'
+        termostatos: |-
+          {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+          {{ suelo_incluidos() | from_json }}
+    - repeat:
+        for_each: '{{ termostatos }}'
+        sequence:
+          - condition: template
+            value_template: |-
+              {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+              {{ is_state('input_select.modo_climatizacion', modo_requerido) and is_state('input_boolean.suelo_config_inicializada', 'on') and repeat.item in (suelo_incluidos() | from_json) }}
+          - if:
+              - condition: template
+                value_template: |-
+                  {% set lo = state_attr(repeat.item, 'min_temp') %}
+                  {% set hi = state_attr(repeat.item, 'max_temp') %}
+                  {{ states(repeat.item) not in ['unknown', 'unavailable'] and
+                     is_number(lo) and is_number(hi) and (lo | float) <= (temperatura | float) <= (hi | float) and
+                     ((state_attr(repeat.item, 'supported_features') | int(0)) % 2 == 1) and
+                     (not activar or 'heat_cool' in (state_attr(repeat.item, 'hvac_modes') or [])) }}
+            then:
+              - if:
+                  - condition: template
+                    value_template: '{{ activar and not is_state(repeat.item, ''heat_cool'') }}'
+                then:
+                  - if:
+                      - condition: template
+                        value_template: '{{ modo_requerido == ''Verano'' }}'
+                    then:
+                      - action: climate.set_temperature
+                        continue_on_error: true
+                        target:
+                          entity_id: '{{ repeat.item }}'
+                        data:
+                          temperature: '{{ temperatura }}'
+                  - condition: template
+                    value_template: |-
+                      {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+                      {{ is_state('input_select.modo_climatizacion', modo_requerido) and is_state('input_boolean.suelo_config_inicializada', 'on') and repeat.item in (suelo_incluidos() | from_json) }}
+                  - action: climate.set_hvac_mode
+                    continue_on_error: true
+                    target:
+                      entity_id: '{{ repeat.item }}'
+                    data:
+                      hvac_mode: heat_cool
+                  - delay:
+                      seconds: 2
+                  - wait_template: '{{ is_state(repeat.item, ''heat_cool'') or not is_state(''input_select.modo_climatizacion'', modo_requerido) }}'
+                    timeout: 00:00:08
+                    continue_on_timeout: true
+              - condition: template
+                value_template: |-
+                  {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+                  {{ is_state('input_select.modo_climatizacion', modo_requerido) and is_state('input_boolean.suelo_config_inicializada', 'on') and repeat.item in (suelo_incluidos() | from_json) }}
+              - if:
+                  - condition: template
+                    value_template: '{{ states(repeat.item) not in [''unknown'',''unavailable''] and (not activar or is_state(repeat.item, ''heat_cool'')) }}'
+                then:
+                  - action: climate.set_temperature
+                    continue_on_error: true
+                    target:
+                      entity_id: '{{ repeat.item }}'
+                    data:
+                      temperature: '{{ temperatura }}'
+                else:
+                  - action: system_log.write
+                    continue_on_error: true
+                    data:
+                      level: warning
+                      logger: suelo_climatizacion
+                      message: 'Suelo: no se pudo activar o comunicar con {{ repeat.item }}. Se continúa con el siguiente termostato.'
+            else:
+              - action: system_log.write
+                continue_on_error: true
+                data:
+                  level: warning
+                  logger: suelo_climatizacion
+                  message: 'Suelo: {{ repeat.item }} no disponible o consigna {{ temperatura }} °C / modo no compatible. Se omite este termostato.'

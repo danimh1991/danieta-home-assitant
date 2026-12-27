@@ -1,0 +1,1 @@
+{"domain":"danieta_roomba","name":"Danieta · Roomba","version":"1.1.0","documentation":"https://www.home-assistant.io/integrations/vacuum/","codeowners":[],"iot_class":"local_push","dependencies":["vacuum","select"]}

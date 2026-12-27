@@ -1,0 +1,128 @@
+
+template:
+  - light:
+      - name: "Lámpara salón"
+        unique_id: danieta_light_salon_lampara
+        default_entity_id: light.salon_lampara
+        state: "{{ is_state('switch.salon_lampara_enchufe', 'on') }}"
+        availability: "{{ has_value('switch.salon_lampara_enchufe') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.salon_lampara_enchufe
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.salon_lampara_enchufe
+
+      - name: "Lamparita salón"
+        unique_id: danieta_light_salon_lamparita
+        default_entity_id: light.salon_lamparita
+        state: "{{ is_state('switch.salon_lamparita_enchufe', 'on') }}"
+        availability: "{{ has_value('switch.salon_lamparita_enchufe') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.salon_lamparita_enchufe
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.salon_lamparita_enchufe
+
+      - name: "Comedor"
+        unique_id: danieta_light_comedor
+        default_entity_id: light.comedor
+        state: "{{ is_state('switch.comedor_comedor_interruptor_1', 'on') }}"
+        availability: "{{ has_value('switch.comedor_comedor_interruptor_1') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.comedor_comedor_interruptor_1
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.comedor_comedor_interruptor_1
+
+      - name: "Cocina 1"
+        unique_id: danieta_light_cocina_1
+        default_entity_id: light.cocina_1
+        state: "{{ is_state('switch.cocina_zona_cocina_interruptor_1', 'on') }}"
+        availability: "{{ has_value('switch.cocina_zona_cocina_interruptor_1') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.cocina_zona_cocina_interruptor_1
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.cocina_zona_cocina_interruptor_1
+
+      - name: "Cocina 2"
+        unique_id: danieta_light_cocina_2
+        default_entity_id: light.cocina_2
+        state: "{{ is_state('switch.cocina_zona_cocina_interruptor_2', 'on') }}"
+        availability: "{{ has_value('switch.cocina_zona_cocina_interruptor_2') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.cocina_zona_cocina_interruptor_2
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.cocina_zona_cocina_interruptor_2
+
+      - name: "Terraza"
+        unique_id: danieta_light_terraza
+        default_entity_id: light.terraza
+        state: "{{ is_state('switch.terraza_terraza_interruptor_1', 'on') }}"
+        availability: "{{ has_value('switch.terraza_terraza_interruptor_1') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.terraza_terraza_interruptor_1
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.terraza_terraza_interruptor_1
+
+      - name: "Pasillo 1"
+        unique_id: danieta_light_bano_pasillo_1
+        default_entity_id: light.bano_pasillo_1
+        state: "{{ is_state('switch.bano_pasillo_bano_pasillo_interruptor_1', 'on') }}"
+        availability: "{{ has_value('switch.bano_pasillo_bano_pasillo_interruptor_1') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.bano_pasillo_bano_pasillo_interruptor_1
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.bano_pasillo_bano_pasillo_interruptor_1
+
+      - name: "Pasillo 2"
+        unique_id: danieta_light_bano_pasillo_2
+        default_entity_id: light.bano_pasillo_2
+        state: "{{ is_state('switch.bano_pasillo_bano_pasillo_interruptor_2', 'on') }}"
+        availability: "{{ has_value('switch.bano_pasillo_bano_pasillo_interruptor_2') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.bano_pasillo_bano_pasillo_interruptor_2
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.bano_pasillo_bano_pasillo_interruptor_2
+
+      - name: "Espejo baño"
+        unique_id: danieta_light_espejo_bano
+        default_entity_id: light.bano_habitacion_espejo
+        state: "{{ is_state('switch.bano_habitacion_espejo_bano_interruptor_1', 'on') }}"
+        availability: "{{ has_value('switch.bano_habitacion_espejo_bano_interruptor_1') }}"
+        turn_on:
+          - action: switch.turn_on
+            target:
+              entity_id: switch.bano_habitacion_espejo_bano_interruptor_1
+        turn_off:
+          - action: switch.turn_off
+            target:
+              entity_id: switch.bano_habitacion_espejo_bano_interruptor_1

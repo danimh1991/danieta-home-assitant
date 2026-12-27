@@ -1,0 +1,64 @@
+danieta_roomba: {}
+
+button:
+  - platform: danieta_roomba
+
+input_select:
+  danieta_roomba_intensidad:
+    name: Intensidad
+    icon: mdi:speedometer
+    options: [Automática, Rápida, Profunda]
+  danieta_roomba_tipo:
+    name: Tipo de limpieza
+    icon: mdi:water-outline
+    options: [Aspirar y fregar, Solo aspirar, Solo fregar]
+
+script:
+  danieta_roomba:
+    alias: Roomba · Limpieza
+    icon: mdi:robot-vacuum
+    mode: single
+    sequence:
+      - action: danieta_roomba.control
+        data:
+          orden: iniciar
+          vivienda: "{{ vivienda | default(false) }}"
+          areas: "{{ areas | default([]) }}"
+          intensidad: "{{ intensidad | default('') }}"
+          tipo: "{{ tipo | default('') }}"
+  danieta_roomba_iniciar:
+    alias: Roomba · iniciar
+    icon: mdi:robot-vacuum
+    sequence:
+      - action: danieta_roomba.control
+        data:
+          orden: iniciar
+          vivienda: true
+  danieta_roomba_pausar:
+    alias: Roomba · pausar
+    icon: mdi:robot-vacuum
+    sequence:
+      - action: danieta_roomba.control
+        data:
+          orden: pausar
+  danieta_roomba_reanudar:
+    alias: Roomba · reanudar
+    icon: mdi:robot-vacuum
+    sequence:
+      - action: danieta_roomba.control
+        data:
+          orden: reanudar
+  danieta_roomba_base:
+    alias: Roomba · base
+    icon: mdi:robot-vacuum
+    sequence:
+      - action: danieta_roomba.control
+        data:
+          orden: base
+  danieta_roomba_detener:
+    alias: Roomba · detener
+    icon: mdi:robot-vacuum
+    sequence:
+      - action: danieta_roomba.control
+        data:
+          orden: detener

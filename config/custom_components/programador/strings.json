@@ -1,0 +1,14 @@
+{
+  "title": "Programador de Automatizaciones",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Programador de Automatizaciones",
+        "description": "Instala el motor local de programaciones horarias. La configuración se realiza desde el dashboard Programador."
+      }
+    },
+    "abort": {
+      "already_configured": "El Programador ya está configurado."
+    }
+  }
+}

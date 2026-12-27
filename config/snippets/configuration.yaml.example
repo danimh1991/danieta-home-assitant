@@ -1,0 +1,17 @@
+# Integra este bloque con tu sección lovelace existente; no la dupliques.
+# Si ya administras los recursos desde la interfaz, omite resource_mode y resources
+# y añade /local/programador-card.js?v=1.0.1 como módulo desde Ajustes > Paneles > Recursos.
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /local/programador-card.js?v=1.0.1
+      type: module
+  dashboards:
+    programador-automatizaciones:
+      mode: yaml
+      filename: dashboards/programador.yaml
+      title: Automatizaciones
+      icon: mdi:calendar-clock
+      show_in_sidebar: true
+      require_admin: false
+

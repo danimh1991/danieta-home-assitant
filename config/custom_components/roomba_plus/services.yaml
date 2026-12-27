@@ -1,0 +1,603 @@
+# The names and descriptions of the actions and their fields are in
+# strings.json and the translations: one source, in every language.
+clean_room:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    room_name:
+      required: false
+      example: "Kitchen"
+      selector:
+        text:
+    ordered:
+      required: false
+      default: true
+      selector:
+        boolean:
+    cleaning_mode:
+      selector:
+        select:
+          translation_key: cleaning_mode
+          options: [vacuum, mop, vacuum_and_mop, vacuum_then_mop]
+    two_pass:
+      required: false
+      selector:
+        boolean:
+    smart_scrub:
+      selector:
+        boolean:
+    pad_wetness:
+      selector:
+        select:
+          translation_key: pad_wetness
+          options: ["1", "2", "3"]
+    suction_level:
+      selector:
+        select:
+          translation_key: suction_level
+          options: [low, light, normal, deep]
+    room_passes:
+      required: false
+      example: '[{"name": "Kitchen", "two_pass": true}, {"name": "Hallway"}]'
+      selector:
+        object:
+    min_battery:
+      required: false
+      example: "auto"
+      selector:
+        text:
+    max_wait:
+      required: false
+      default: 120
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: min
+    after_max_wait:
+      required: false
+      default: start
+      selector:
+        select:
+          translation_key: after_max_wait
+          options: [start, cancel]
+
+cancel_waiting_start:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+
+smart_start:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    rooms:
+      required: false
+      selector:
+        text:
+          multiple: true
+    override_blocking:
+      required: false
+      default: false
+      selector:
+        boolean:
+    min_battery:
+      required: false
+      example: "auto"
+      selector:
+        text:
+    max_wait:
+      required: false
+      default: 120
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: min
+    after_max_wait:
+      required: false
+      default: start
+      selector:
+        select:
+          translation_key: after_max_wait
+          options: [start, cancel]
+
+clean_sequence:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    target_entity_id:
+      required: true
+      selector:
+        entity:
+          domain: vacuum
+    require_completed:
+      required: false
+      default: true
+      selector:
+        boolean:
+    delay_minutes:
+      required: false
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 60
+          step: 1
+          unit_of_measurement: min
+
+reset_robot_profile:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+
+advance_room:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+
+exclude_mission_from_learning:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    mission_id:
+      required: true
+      selector:
+        text:
+    excluded:
+      required: false
+      default: true
+      selector:
+        boolean:
+
+explain_mission:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    mission_id:
+      required: false
+      selector:
+        text:
+
+retry_missed_rooms:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    mission_id:
+      required: false
+      selector:
+        text:
+
+get_rooms:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+
+get_missions:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    limit:
+      required: false
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 200
+          mode: box
+    days:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 3650
+          mode: box
+
+get_mission:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    mission_id:
+      required: false
+      selector:
+        text:
+
+plan_clean:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    room_name:
+      required: false
+      example: "Kitchen"
+      selector:
+        text:
+          multiple: true
+    end_by:
+      required: false
+      selector:
+        datetime:
+
+debug_capture_start:
+  fields:
+    minutes:
+      required: false
+      default: 30
+      selector:
+        number:
+          min: 1
+          max: 240
+          unit_of_measurement: min
+
+debug_capture_stop:
+debug_capture_get:
+mission_recording_start:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    minutes:
+      required: false
+      default: 180
+      selector:
+        number:
+          min: 1
+          max: 720
+          unit_of_measurement: min
+
+mission_recording_stop:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+
+mission_recording_get:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+
+clean_overdue_rooms:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    max_rooms:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 20
+          mode: box
+
+auto_clean_dirty_rooms:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    max_rooms:
+      required: false
+      selector:
+        number:
+          min: 1
+          max: 20
+          mode: box
+
+create_backup:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+
+restore_backup:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    path:
+      required: true
+      selector:
+        text:
+
+maintenance_done:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    item:
+      required: true
+      example: "replace.filter"
+      selector:
+        text:
+    action:
+      required: false
+      selector:
+        select:
+          translation_key: maintenance_action
+          options: [replace, clean]
+
+maintenance_snooze:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    item:
+      required: true
+      example: "replace.filter"
+      selector:
+        text:
+    days:
+      required: false
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 90
+          step: 1
+          unit_of_measurement: days
+
+maintenance_forget_learned:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    item:
+      required: false
+      example: "replace.filter"
+      selector:
+        text:
+          multiple: true
+
+run_favorite:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    favorite_id:
+      required: true
+      example: "01KRQ4S1RP493P1WKCG71C90D9"
+      selector:
+        text:
+
+create_schedule:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    name:
+      example: Kitchen, weekday mornings
+      selector:
+        text:
+    days:
+      required: true
+      selector:
+        select:
+          multiple: true
+          translation_key: weekday
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    time:
+      required: true
+      selector:
+        time:
+    frequency:
+      default: weekly
+      selector:
+        select:
+          translation_key: schedule_frequency
+          options: [weekly, bi_weekly, monthly, once]
+    rooms:
+      example: '["Kitchen", "Hallway"]'
+      selector:
+        object:
+    pad_wetness:
+      selector:
+        number:
+          min: 1
+          max: 3
+          mode: slider
+    enabled:
+      default: true
+      selector:
+        boolean:
+    replace_day:
+      default: false
+      selector:
+        boolean:
+
+update_schedule:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: [switch, vacuum]
+  fields:
+    schedule_id:
+      example: mon-wed-fri
+      selector:
+        text:
+    name:
+      selector:
+        text:
+    days:
+      selector:
+        select:
+          multiple: true
+          translation_key: weekday
+          options: [mon, tue, wed, thu, fri, sat, sun]
+    time:
+      selector:
+        time:
+    frequency:
+      selector:
+        select:
+          translation_key: schedule_frequency
+          options: [weekly, bi_weekly, monthly, once]
+    rooms:
+      example: '["Kitchen", "Hallway"]'
+      selector:
+        object:
+    pad_wetness:
+      selector:
+        number:
+          min: 1
+          max: 3
+          mode: slider
+    enabled:
+      selector:
+        boolean:
+    replace_day:
+      default: false
+      selector:
+        boolean:
+
+delete_schedule:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: [switch, vacuum]
+  fields:
+    schedule_id:
+      example: mon-wed-fri
+      selector:
+        text:
+
+set_quiet_hours:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    start:
+      example: "22:00:00"
+      selector:
+        time:
+    end:
+      example: "07:00:00"
+      selector:
+        time:
+    ends_at:
+      example: "2026-08-15 07:00:00"
+      selector:
+        datetime:
+clean_zone:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+  fields:
+    zone_name:
+      example: '["Clean Kitchen", "Under Table"]'
+      selector:
+        text:
+          multiple: true
+    cleaning_mode:
+      selector:
+        select:
+          translation_key: cleaning_mode
+          options: [vacuum, mop, vacuum_and_mop, vacuum_then_mop]
+    smart_scrub:
+      selector:
+        boolean:
+    pad_wetness:
+      selector:
+        select:
+          translation_key: pad_wetness
+          options: ["1", "2", "3"]
+    suction_level:
+      selector:
+        select:
+          translation_key: suction_level
+          options: [low, light, normal, deep]
+    min_battery:
+      required: false
+      example: "auto"
+      selector:
+        text:
+    max_wait:
+      required: false
+      default: 120
+      selector:
+        number:
+          min: 0
+          max: 1440
+          unit_of_measurement: min
+    after_max_wait:
+      required: false
+      default: start
+      selector:
+        select:
+          translation_key: after_max_wait
+          options: [start, cancel]
+    two_pass:
+      required: false
+      selector:
+        boolean:
+    zone_id:
+      example: '["100", "101"]'
+      selector:
+        text:
+          multiple: true
+reset_filter:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+reset_brush:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+reset_battery:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+reset_pad:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+reset_wheel_cleaning:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+reset_contact_cleaning:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum
+reset_bin_cleaning:
+  target:
+    entity:
+      integration: roomba_plus
+      domain: vacuum

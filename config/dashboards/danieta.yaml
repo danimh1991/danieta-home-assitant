@@ -1,0 +1,2726 @@
+title: Danieta
+views:
+- title: Inicio
+  path: inicio
+  icon: mdi:home
+  type: sections
+  max_columns: 3
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: home
+  badges:
+  - type: entity
+    entity: sensor.casa_temperatura_exterior
+    show_name: false
+  - type: entity
+    entity: person.daniel_martinez
+    show_name: false
+  - type: entity
+    entity: sensor.casa_luces_encendidas
+    show_name: true
+    name: Luces
+  - type: entity
+    entity: sensor.casa_temperatura_media
+    show_name: true
+    name: Interior
+  sections:
+  - type: grid
+    cards:
+    - type: markdown
+      content: '### {% if now().hour < 12 %}Buenos días{% elif now().hour < 20 %}Buenas tardes{% else %}Buenas noches{% endif %}, {{ user }}
+
+        {% set u = state_attr(''sensor.casa_luces_encendidas'',''sin_confirmar'') | int(-1) %} {% if u > 0 %}⚠ Luces sin confirmar · {{ u }} {%
+        elif u < 0 or not state_attr(''sensor.casa_luces_encendidas'',''luces'') %}Iluminación sin datos {% elif states(''sensor.programador_vacaciones'')
+        in [''active'',''preparing'',''returning''] %}Vacaciones en curso {% else %}Bienvenido a casa.{% endif %}'
+    - type: custom:danieta-roomba
+      quick: true
+      grid_options:
+        columns: full
+    - type: conditional
+      conditions:
+      - condition: state
+        entity: sensor.programador_vacaciones
+        state_not: inactive
+      - condition: state
+        entity: sensor.programador_vacaciones
+        state_not: unavailable
+      - condition: state
+        entity: sensor.programador_vacaciones
+        state_not: unknown
+      card:
+        type: custom:vacation-card
+        compact: true
+  - type: grid
+    cards:
+    - type: heading
+      heading: Temperatura y humedad
+      icon: mdi:thermometer
+    - type: tile
+      entity: sensor.salon_salon_temperatura
+      name: Salón
+    - type: tile
+      entity: sensor.salon_salon_humedad
+      name: Salón
+    - type: tile
+      entity: sensor.dormitorio_habitacion_principal_temperatura
+      name: Dormitorio
+    - type: tile
+      entity: sensor.dormitorio_habitacion_principal_humedad
+      name: Dormitorio
+    - type: tile
+      entity: sensor.gonzalo_gonzalo_temperatura
+      name: Gonzalo
+    - type: tile
+      entity: sensor.gonzalo_gonzalo_humedad
+      name: Gonzalo
+    - type: tile
+      entity: sensor.despaho_despacho_temperatura
+      name: Despacho
+    - type: tile
+      entity: sensor.despaho_despacho_humedad
+      name: Despacho
+    - type: tile
+      entity: sensor.casa_temperatura_bano_pasillo
+      name: Baño pasillo
+  - type: grid
+    cards:
+    - type: heading
+      heading: Meteorología
+      icon: mdi:weather-partly-cloudy
+    - type: weather-forecast
+      entity: weather.infraestructura_met_no_40_498105953037395_3_612719711362047
+      show_current: true
+      show_forecast: true
+      forecast_type: daily
+- title: Casa
+  path: habitaciones
+  icon: mdi:floor-plan
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Zona de día
+      icon: mdi:sofa
+    - type: custom:expander-card
+      title: Salón
+      expanded: false
+      grid_options:
+        columns: full
+      title-card:
+        type: markdown
+        content: '**Salón**
+
+          {{ states(''sensor.salon_salon_temperatura'') }} °C · {{ states(''sensor.salon_salon_humedad'') }} % HR'
+      cards:
+      - type: tile
+        entity: climate.salon_salon
+        name: Suelo radiante
+        features:
+        - type: target-temperature
+        - type: climate-hvac-modes
+      - type: tile
+        entity: climate.salon_aire_salon
+        name: Fancoil
+        features:
+        - type: target-temperature
+        - type: climate-hvac-modes
+        - type: climate-fan-modes
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Salón
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+      - type: tile
+        entity: cover.salon_awning_0001
+        name: Toldo salón
+        features:
+        - type: cover-open-close
+        - type: cover-position
+        grid_options:
+          columns: full
+      - type: media-control
+        entity: media_player.salon
+      - type: custom:danieta-multimedia-card
+    - type: custom:expander-card
+      title: Cocina
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Cocina
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+    - type: custom:expander-card
+      title: Comedor
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Comedor
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+    - type: custom:expander-card
+      title: Terraza
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Terraza
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+  - type: grid
+    cards:
+    - type: heading
+      heading: Dormitorios y despacho
+      icon: mdi:bed-double
+    - type: custom:expander-card
+      title: Dormitorio
+      expanded: false
+      grid_options:
+        columns: full
+      title-card:
+        type: markdown
+        content: '**Dormitorio**
+
+          {{ states(''sensor.dormitorio_habitacion_principal_temperatura'') }} °C · {{ states(''sensor.dormitorio_habitacion_principal_humedad'')
+          }} % HR'
+      cards:
+      - type: tile
+        entity: climate.dormitorio_habitacion_principal
+        features:
+        - type: target-temperature
+        - type: climate-hvac-modes
+      - type: tile
+        entity: cover.dormitorio_awning_0002
+        name: Toldo dormitorio
+        features:
+        - type: cover-open-close
+        - type: cover-position
+        grid_options:
+          columns: full
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Dormitorio
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+      - type: media-control
+        entity: media_player.dormitorio_principal
+    - type: custom:expander-card
+      title: Gonzalo
+      expanded: false
+      grid_options:
+        columns: full
+      title-card:
+        type: markdown
+        content: '**Gonzalo**
+
+          {{ states(''sensor.gonzalo_gonzalo_temperatura'') }} °C · {{ states(''sensor.gonzalo_gonzalo_humedad'') }} % HR'
+      cards:
+      - type: tile
+        entity: climate.gonzalo_gonzalo
+        features:
+        - type: target-temperature
+        - type: climate-hvac-modes
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Gonzalo
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+    - type: custom:expander-card
+      title: Despacho
+      expanded: false
+      grid_options:
+        columns: full
+      title-card:
+        type: markdown
+        content: '**Despacho**
+
+          {{ states(''sensor.despaho_despacho_temperatura'') }} °C · {{ states(''sensor.despaho_despacho_humedad'') }} % HR'
+      cards:
+      - type: tile
+        entity: climate.despaho_despacho
+        features:
+        - type: target-temperature
+        - type: climate-hvac-modes
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Despacho
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+  - type: grid
+    cards:
+    - type: heading
+      heading: Baños
+      icon: mdi:shower
+    - type: custom:expander-card
+      title: Baño pasillo
+      expanded: false
+      grid_options:
+        columns: full
+      title-card:
+        type: markdown
+        content: '**Baño pasillo**
+
+          {{ states(''sensor.casa_temperatura_bano_pasillo'') }} °C'
+      cards:
+      - type: tile
+        entity: climate.bano_pasillo_bano_pasillo
+        features:
+        - type: target-temperature
+        - type: climate-hvac-modes
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Baño Pasillo
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+      - type: tile
+        entity: cover.extractor_bano
+        name: Extractor · apertura calibrada
+        features:
+        - type: cover-position
+        grid_options:
+          columns: full
+      - type: horizontal-stack
+        cards:
+        - type: button
+          name: Abrir al límite
+          icon: mdi:fan
+          tap_action:
+            action: perform-action
+            perform_action: cover.set_cover_position
+            target:
+              entity_id: cover.extractor_bano
+            data:
+              position: 100
+        - type: button
+          name: Cerrar al límite
+          icon: mdi:fan-off
+          tap_action:
+            action: perform-action
+            perform_action: cover.set_cover_position
+            target:
+              entity_id: cover.extractor_bano
+            data:
+              position: 0
+      - type: conditional
+        conditions:
+        - condition: state
+          entity: binary_sensor.extractor_fuera_de_rango
+          state: 'on'
+        card:
+          type: markdown
+          content: ⚠️ Extractor fuera de rango. Tuya mantiene su posición física; puedes volver al límite con Abrir o Cerrar.
+      - type: button
+        name: Histórico del extractor
+        icon: mdi:chart-line
+        show_icon: false
+        tap_action:
+          action: navigate
+          navigation_path: /mi-casa-yaml/historico-extractor
+      - type: entities
+        title: Escenas Tuya · control físico (sin calibración)
+        show_header_toggle: false
+        entities:
+        - scene.bano_pasillo_extractor
+        - scene.bano_pasillo_extractor_10
+        - scene.bano_pasillo_extractor_30
+        - scene.bano_pasillo_extractor_cerrar
+    - type: custom:expander-card
+      title: Baño habitación
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:auto-entities
+        show_empty: false
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+          - area: Baño Habitación
+            label: Iluminación
+            options:
+              type: tile
+              icon: mdi:lightbulb
+              color: amber
+              tap_action:
+                action: toggle
+        grid_options:
+          columns: full
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: house
+- title: Estadísticas
+  path: estadisticas
+  icon: mdi:chart-line
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Histórico de temperaturas
+      icon: mdi:chart-line
+    - type: custom:plotly-graph
+      title: Temperatura por estancia
+      hours_to_show: current_day
+      refresh_interval: 60
+      entities:
+      - entity: sensor.salon_salon_temperatura
+        name: Salón
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#e58a35'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.dormitorio_habitacion_principal_temperatura
+        name: Dormitorio
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#3489cf'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.gonzalo_gonzalo_temperatura
+        name: Gonzalo
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#42a584'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.despaho_despacho_temperatura
+        name: Despacho
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#9568c9'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.casa_temperatura_bano_pasillo
+        name: Baño pasillo
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#ce647b'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.casa_temperatura_exterior
+        name: Exterior
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#888888'
+          shape: spline
+          width: 2
+          smoothing: 0.6
+        visible: legendonly
+      layout:
+        updatemenus: &id001
+        - type: buttons
+          direction: right
+          showactive: false
+          x: 0.5
+          xanchor: center
+          y: 1
+          yanchor: bottom
+          pad:
+            b: 42
+          font:
+            size: 12
+          buttons: "$fn ({get}) => {\n  const today = new Date();\n  today.setHours(0,0,0,0);\n  const day = new Date(get('visible_range')[0]);\n\
+            \  day.setHours(0,0,0,0);\n  const date = day.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit'});\n  const\
+            \ button = (label,offset) => {\n    const start = new Date(day);\n    start.setDate(day.getDate()+offset);\n    if (offset===0 ||\
+            \ start>today) start.setTime(+today);\n    const end = new Date(start);\n    end.setDate(start.getDate()+1);\n    return {label,method:'relayout',args:[{'xaxis.range':[+start,+end-1]}]};\n\
+            \  };\n  const pickDate = ({menu}) => {\n    const findPlot = root => {\n      for (const card of root.querySelectorAll('plotly-graph'))\
+            \ {\n        const plot = card.contentEl;\n        if (plot?._fullLayout?.updatemenus?.includes(menu)) return plot;\n      }\n   \
+            \   for (const el of root.querySelectorAll('*')) {\n        if (!el.shadowRoot) continue;\n        const match = findPlot(el.shadowRoot);\n\
+            \        if (match) return match;\n      }\n    };\n    const graph = findPlot(document);\n    if (!graph) return;\n    const dialog\
+            \ = document.createElement('dialog');\n    dialog.setAttribute('aria-label','Elegir día');\n    dialog.style.cssText = 'box-sizing:border-box;width:min(344px,94vw);padding:14px;border:0;border-radius:18px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#202124);box-shadow:0\
+            \ 12px 48px #0004';\n    const host = document.createElement('div');\n    dialog.append(host);\n    const root = host.attachShadow({mode:'open'});\n\
+            \    root.innerHTML = `\n      <style>\n        header,footer{display:flex;align-items:center;justify-content:space-between}\n   \
+            \     strong{font-size:16px;text-transform:capitalize}\n        section{display:grid;grid-template-columns:repeat(7,1fr);margin:8px\
+            \ 0}\n        span{text-align:center;font-size:12px;opacity:.7;padding:8px 0}\n        button{color:inherit;background:transparent;border:0;border-radius:12px;min-width:0;height:40px;font:inherit;cursor:pointer}\n\
+            \        header button{width:40px}\n        footer button{padding:0 12px;color:var(--primary-color,#1976d2)}\n        button:disabled{opacity:.3;cursor:default}\n\
+            \        button:enabled:hover{background:#8882}\n        button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--primary-color,#1976d2);color:var(--text-primary-color,white)}\n\
+            \      </style>\n      <header><button aria-label=\"Mes anterior\">◀</button><strong></strong><button aria-label=\"Mes siguiente\"\
+            >▶</button></header>\n      <section></section>\n      <footer><button>Cancelar</button><button>Hoy</button></footer>`;\n    const\
+            \ [prev,next,cancel,now] = root.querySelectorAll('button');\n    const grid = root.querySelector('section');\n    const month = new\
+            \ Date(day);\n    month.setDate(1);\n    const select = start => {\n      dialog.close();\n      if (!graph.isConnected || start>today)\
+            \ return;\n      const end = new Date(start);\n      end.setDate(start.getDate()+1);\n      const range = [+start,+end-1];\n     \
+            \ graph.layout.xaxis.range = range;\n      graph.emit('plotly_relayout',{'xaxis.range':range});\n    };\n    const draw = delta =>\
+            \ {\n      month.setMonth(month.getMonth()+delta);\n      const y = month.getFullYear(), m = month.getMonth();\n      root.querySelector('strong').textContent\
+            \ = month.toLocaleDateString('es-ES',{month:'long',year:'numeric'});\n      next.disabled = new Date(y,m+1,1)>today;\n      grid.replaceChildren();\n\
+            \      for (const label of ['L','M','X','J','V','S','D']) {\n        const span = document.createElement('span');\n        span.textContent\
+            \ = label;\n        grid.append(span);\n      }\n      for (let n=1;n<=new Date(y,m+1,0).getDate();n++) {\n        const value = new\
+            \ Date(y,m,n);\n        const cell = document.createElement('button');\n        if (n===1) cell.style.gridColumnStart = (month.getDay()+6)%7+1;\n\
+            \        cell.textContent = n;\n        cell.setAttribute('aria-label',value.toLocaleDateString('es-ES',{dateStyle:'long'}));\n  \
+            \      cell.setAttribute('aria-pressed',String(+value===+day));\n        cell.disabled = value>today;\n        cell.onclick = () =>\
+            \ select(value);\n        grid.append(cell);\n      }\n    };\n    prev.onclick = () => draw(-1);\n    next.onclick = () => draw(1);\n\
+            \    cancel.onclick = () => dialog.close();\n    now.onclick = () => select(today);\n    dialog.onclose = () => dialog.remove();\n\
+            \    draw(0);\n    document.body.append(dialog);\n    dialog.showModal();\n    root.querySelector('[aria-pressed=true]')?.focus();\n\
+            \  };\n  return [button('◀',-1),{label:date,method:'skip',on_click:pickDate},button('▶',1),button('Hoy',0)];\n}"
+        height: 460
+        dragmode: pan
+        hovermode: x unified
+        showlegend: true
+        legend:
+          orientation: h
+          x: 0
+          y: -0.19
+          yanchor: top
+        xaxis:
+          tickformat: '%H:%M'
+          rangeselector:
+            buttons:
+            - count: 1
+              step: day
+              label: 24h
+            - count: 7
+              step: day
+              label: 7d
+            - count: 1
+              step: month
+              label: Mes
+        yaxis:
+          title:
+            text: °C
+          tickformat: .1f
+          nticks: 8
+        margin:
+          l: 55
+          r: 20
+          t: 98
+          b: 115
+      grid_options:
+        columns: full
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: stats
+- title: Más
+  path: mas
+  icon: mdi:dots-horizontal
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: markdown
+      content: '**Accesos rápidos** · Las acciones de limpieza y multimedia están en Casa.'
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: more
+- title: Iluminación
+  path: iluminacion
+  icon: mdi:lightbulb-group
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Control general
+      icon: mdi:lightbulb-group
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.casa_luces_encendidas
+      name: Encendidas
+      color: amber
+      grid_options:
+        columns: 8
+    - type: tile
+      entity: sensor.casa_total_luces
+      name: Total
+      grid_options:
+        columns: 8
+    - type: tile
+      entity: sensor.casa_potencia_monitorizada
+      name: Potencia monitorizada
+      grid_options:
+        columns: 8
+    - type: tile
+      entity: script.casa_apagar_todas_las_luces
+      name: Apagar todas
+      hide_state: true
+      icon: mdi:lightbulb-off
+      tap_action:
+        action: perform-action
+        perform_action: script.turn_on
+        target:
+          entity_id: script.casa_apagar_todas_las_luces
+      grid_options:
+        columns: 12
+    - type: tile
+      entity: script.casa_encender_todas_las_luces
+      name: Encender todas
+      hide_state: true
+      icon: mdi:lightbulb-on
+      tap_action:
+        action: perform-action
+        perform_action: script.turn_on
+        target:
+          entity_id: script.casa_encender_todas_las_luces
+      grid_options:
+        columns: 12
+  - type: grid
+    cards:
+    - type: heading
+      heading: Luces actualmente encendidas
+      icon: mdi:lightbulb-on
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        show_header_toggle: false
+      filter:
+        include:
+        - label: Iluminación
+          state: 'on'
+      sort:
+        method: name
+    - type: markdown
+      content: "{% set n = states('sensor.casa_luces_encendidas') | int(-1) %} {% set ids = state_attr('sensor.casa_luces_encendidas','luces')\
+        \ or [] %} {% set u = state_attr('sensor.casa_luces_encendidas','sin_confirmar') | int(-1) %} {% if n < 0 or u < 0 or not ids or n+u >\
+        \ ids|count %}\n  Estado de iluminación no disponible.\n{% elif u %}\n  **{{ ids|count - n - u }} apagadas · {{ u }} sin confirmar** ·\
+        \ {{ n }} encendidas\n{% elif n == 0 %}\n  Todas las luces están apagadas.\n{% else %}\n  {{ n }} encendidas · {{ ids|count - n }} apagadas\n\
+        {% endif %}"
+  - type: grid
+    column_span: 3
+    cards:
+    - type: heading
+      heading: Iluminación por estancia
+      icon: mdi:floor-plan
+      grid_options:
+        columns: full
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Salón
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Salón
+          label: Iluminación
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Cocina
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Cocina
+          label: Iluminación
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Comedor
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Comedor
+          label: Iluminación
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Dormitorio
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Dormitorio
+          label: Iluminación
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Gonzalo
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Gonzalo
+          label: Iluminación
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Despacho
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Despacho
+          label: Iluminación
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Baño Pasillo
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Baño Pasillo
+          label: Iluminación
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Baño Habitación
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Baño Habitación
+          label: Iluminación
+      grid_options:
+        columns: 12
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Terraza
+        show_header_toggle: true
+      filter:
+        include:
+        - area: Terraza
+          label: Iluminación
+      grid_options:
+        columns: 12
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: lighting
+      parent: habitaciones
+      here: iluminacion
+      heading: Iluminación
+  visible: false
+- title: Climatización
+  path: climatizacion
+  icon: mdi:thermometer
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Termostatos
+      icon: mdi:thermostat
+    - type: custom:auto-entities
+      card:
+        type: grid
+        columns: 2
+        square: false
+      card_param: cards
+      filter:
+        include:
+        - domain: climate
+          options:
+            type: tile
+            features:
+            - type: target-temperature
+            - type: climate-hvac-modes
+      grid_options:
+        columns: full
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Control general
+      icon: mdi:home-thermometer
+    - !include 'climatizacion-control.yaml'
+    - type: markdown
+      content: '{% from ''suelo_control.jinja'' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+
+        {% set incluidos = suelo_incluidos() | from_json %}
+
+        {% set disponibles = suelo_disponibles() | from_json %}
+
+        **Participación en el control general**
+
+        {% for eid in suelo_catalogo() | from_json %}
+
+        - {{ state_attr(eid, ''friendly_name'') or eid }}: {{ ''Incluido'' if eid in incluidos else ''Excluido'' }}{% if eid in incluidos and
+        eid not in disponibles %} · No disponible{% endif %}
+
+        {% endfor %}
+
+        {% if is_state(''input_select.modo_climatizacion'',''Verano'') %}
+
+        *Las gráficas de válvulas actuales muestran la salida eléctrica; en verano su interpretación física es inversa.*
+
+        {% endif %}'
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.casa_temperatura_media
+      name: Media interior
+    - type: tile
+      entity: sensor.casa_temperatura_exterior
+      name: Exterior
+    - type: tile
+      entity: sensor.casa_valvulas_activas
+      name: Válvulas activas
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: climate
+      parent: habitaciones
+      here: climatizacion
+      heading: Climatización
+  visible: false
+- title: Toldos
+  path: toldos
+  icon: mdi:awning
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Condiciones exteriores
+      icon: mdi:weather-partly-cloudy
+    - type: tile
+      entity: sensor.casa_temperatura_exterior
+      name: Temperatura exterior
+    - type: tile
+      entity: sensor.casa_velocidad_viento
+      name: Viento estimado
+    - type: tile
+      entity: sensor.casa_azimut_solar
+      name: Azimut solar
+    - type: tile
+      entity: sensor.casa_elevacion_solar
+      name: Elevación solar
+    - type: weather-forecast
+      entity: weather.infraestructura_met_no_40_498105953037395_3_612719711362047
+      show_current: true
+      show_forecast: true
+      forecast_type: daily
+  - type: grid
+    cards:
+    - type: heading
+      heading: Control de toldos
+      icon: mdi:awning
+    - type: button
+      icon: mdi:stop-circle
+      name: Parar ambos
+      tap_action:
+        action: perform-action
+        perform_action: cover.stop_cover
+        target:
+          entity_id:
+          - cover.salon_awning_0001
+          - cover.dormitorio_awning_0002
+    - type: button
+      name: Extender todos
+      icon: mdi:arrow-down
+      tap_action:
+        action: perform-action
+        perform_action: cover.open_cover
+        target:
+          entity_id:
+          - cover.salon_awning_0001
+          - cover.dormitorio_awning_0002
+        confirmation:
+          text: ¿Extender todos los toldos?
+    - type: button
+      name: Recoger todos
+      icon: mdi:arrow-up
+      tap_action:
+        action: perform-action
+        perform_action: cover.close_cover
+        target:
+          entity_id:
+          - cover.salon_awning_0001
+          - cover.dormitorio_awning_0002
+        confirmation:
+          text: ¿Recoger todos los toldos?
+    - type: tile
+      entity: cover.salon_awning_0001
+      name: Toldo salón
+      features:
+      - type: cover-open-close
+      - type: cover-position
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.salon_awning_0001_bateria
+      name: Batería salón
+    - type: tile
+      entity: cover.dormitorio_awning_0002
+      name: Toldo dormitorio
+      features:
+      - type: cover-open-close
+      - type: cover-position
+      grid_options:
+        columns: full
+    - type: tile
+      entity: sensor.dormitorio_awning_0002_bateria
+      name: Batería dormitorio
+  - type: grid
+    cards:
+    - type: heading
+      heading: Automatizaciones solares
+      icon: mdi:robot
+    - type: markdown
+      content: 'Automatizaciones pendientes de configurar:
+
+
+        - Protección solar en verano.
+
+        - Aprovechamiento solar en invierno.
+
+        - Protección frente al viento.
+
+
+        La información meteorológica es orientativa y no sustituye a un sensor físico de viento.'
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: covers
+      parent: habitaciones
+      here: toldos
+      heading: Toldos
+  visible: false
+- title: Consumo
+  path: consumo
+  icon: mdi:lightning-bolt
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Consumo monitorizado
+      icon: mdi:flash
+    - type: tile
+      entity: sensor.casa_potencia_monitorizada
+      name: Potencia actual
+    - type: tile
+      entity: sensor.casa_consumo_diario
+      name: Hoy
+    - type: tile
+      entity: sensor.casa_consumo_mensual
+      name: Este mes
+    - type: tile
+      entity: sensor.casa_consumo_anual
+      name: Este año
+    - type: entities
+      title: Coste por franjas
+      show_header_toggle: false
+      entities:
+      - entity: sensor.danieta_coste_por_franjas
+        name: Mes por franjas · desde el registro
+    - type: tile
+      entity: sensor.casa_coste_electricidad_hoy
+      name: Coste hoy
+    - type: tile
+      entity: sensor.casa_coste_electricidad_mes
+      name: Coste mensual
+    - type: tile
+      entity: sensor.casa_coste_electricidad_ano
+      name: Coste anual
+    - type: markdown
+      content: 'Los valores corresponden exclusivamente a los dispositivos monitorizados.
+
+
+        Los tres costes simples usan el precio base actual del kWh, sin costes fijos adicionales.'
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Histórico de potencia
+      icon: mdi:chart-line
+    - type: custom:plotly-graph
+      title: Potencia eléctrica
+      hours_to_show: current_day
+      refresh_interval: 60
+      entities:
+      - entity: sensor.salon_lampara_potencia
+        name: Lámpara
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: false
+        line:
+          color: '#e58a35'
+          shape: linear
+          width: 2
+      - entity: sensor.salon_lamparita_potencia
+        name: Lamparita
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: false
+        line:
+          color: '#3489cf'
+          shape: linear
+          width: 2
+      - entity: sensor.bano_habitacion_espejo_bano_potencia
+        name: Espejo
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: false
+        line:
+          color: '#42a584'
+          shape: linear
+          width: 2
+      layout:
+        height: 400
+        dragmode: pan
+        hovermode: x unified
+        showlegend: true
+        legend:
+          orientation: h
+          x: 0
+          y: -0.19
+          yanchor: top
+        xaxis:
+          tickformat: '%H:%M'
+          rangeselector:
+            buttons:
+            - count: 1
+              step: day
+              label: 24h
+            - count: 7
+              step: day
+              label: 7d
+            - count: 1
+              step: month
+              label: Mes
+        yaxis:
+          title:
+            text: W
+          rangemode: tozero
+          nticks: 8
+        margin:
+          b: 115
+      grid_options:
+        columns: full
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Consumo histórico
+      icon: mdi:chart-bar
+    - type: custom:plotly-graph
+      title: Energía diaria por dispositivo
+      hours_to_show: 30d
+      refresh_interval: 300
+      entities:
+      - entity: sensor.salon_lampara_energia_total
+        name: Lámpara
+        statistic: change
+        period: day
+        type: bar
+        marker:
+          color: '#e58a35'
+      - entity: sensor.salon_lamparita_energia_total
+        name: Lamparita
+        statistic: change
+        period: day
+        type: bar
+        marker:
+          color: '#3489cf'
+      - entity: sensor.bano_habitacion_espejo_bano_energia_total
+        name: Espejo
+        statistic: change
+        period: day
+        type: bar
+        marker:
+          color: '#42a584'
+      layout:
+        height: 400
+        dragmode: pan
+        hovermode: x unified
+        showlegend: true
+        legend:
+          orientation: h
+          x: 0
+          y: -0.19
+          yanchor: top
+        xaxis:
+          rangeselector:
+            buttons:
+            - count: 7
+              step: day
+              label: Semana
+            - count: 1
+              step: month
+              label: Mes
+            - count: 1
+              step: year
+              label: Año
+        barmode: stack
+        yaxis:
+          title:
+            text: kWh
+        margin:
+          b: 115
+      grid_options:
+        columns: full
+    - type: markdown
+      content: '### Distribución del consumo de hoy
+
+
+        {% set total = states(''sensor.casa_consumo_diario'') %}
+
+        {% if is_number(total) and total|float > 0 %}
+
+        - **Lámpara:** {{ states(''sensor.lampara_consumo_diario'') }} kWh · {{ (states(''sensor.lampara_consumo_diario'')|float(0) / total|float
+        * 100)|round(1) }} %
+
+        - **Lamparita:** {{ states(''sensor.lamparita_consumo_diario'') }} kWh · {{ (states(''sensor.lamparita_consumo_diario'')|float(0) / total|float
+        * 100)|round(1) }} %
+
+        - **Espejo:** {{ states(''sensor.espejo_consumo_diario'') }} kWh · {{ (states(''sensor.espejo_consumo_diario'')|float(0) / total|float
+        * 100)|round(1) }} %
+
+        {% else %}
+
+        Todavía no hay consumo diario disponible para calcular la distribución.
+
+        {% endif %}'
+  - type: grid
+    cards:
+    - type: heading
+      heading: Medidores eléctricos
+      icon: mdi:meter-electric
+    - type: custom:expander-card
+      title: Lámpara
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - sensor.salon_lampara_potencia
+        - sensor.salon_lampara_tension
+        - sensor.salon_lampara_intensidad_de_corriente
+        - sensor.lampara_consumo_diario
+        - sensor.lampara_consumo_mensual
+        - sensor.lampara_consumo_anual
+        - sensor.salon_lampara_energia_total
+    - type: custom:expander-card
+      title: Lamparita
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - sensor.salon_lamparita_potencia
+        - sensor.salon_lamparita_tension
+        - sensor.salon_lamparita_intensidad_de_corriente
+        - sensor.lamparita_consumo_diario
+        - sensor.lamparita_consumo_mensual
+        - sensor.lamparita_consumo_anual
+        - sensor.salon_lamparita_energia_total
+    - type: custom:expander-card
+      title: Espejo
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - sensor.bano_habitacion_espejo_bano_potencia
+        - sensor.bano_habitacion_espejo_bano_tension
+        - sensor.bano_habitacion_espejo_bano_intensidad_de_corriente
+        - sensor.espejo_consumo_diario
+        - sensor.espejo_consumo_mensual
+        - sensor.espejo_consumo_anual
+        - sensor.bano_habitacion_espejo_bano_energia_total
+  - type: grid
+    cards:
+    - type: heading
+      heading: Medidores detectados
+      icon: mdi:flash
+    - type: custom:auto-entities
+      card:
+        type: entities
+        title: Todos los medidores de potencia
+        show_header_toggle: false
+      filter:
+        include:
+        - domain: sensor
+          attributes:
+            device_class: power
+        exclude:
+        - entity_id: sensor.casa_potencia_monitorizada
+      sort:
+        method: name
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: stats
+      parent: estadisticas
+      here: consumo
+      heading: Consumo
+  visible: false
+- title: Sistema
+  path: sistema
+  icon: mdi:server
+  type: sections
+  max_columns: 3
+  sections:
+  - type: grid
+    cards:
+    - type: heading
+      heading: Synology DS225+
+      icon: mdi:nas
+    - type: gauge
+      entity: sensor.infraestructura_danieta_nas_utilizacion_de_cpu_total
+      name: CPU
+      min: 0
+      max: 100
+      needle: true
+      severity:
+        green: 0
+        yellow: 65
+        red: 90
+    - type: gauge
+      entity: sensor.infraestructura_danieta_nas_uso_de_memoria_real
+      name: RAM
+      min: 0
+      max: 100
+      needle: true
+      severity:
+        green: 0
+        yellow: 75
+        red: 90
+    - type: gauge
+      entity: sensor.infraestructura_danieta_nas_volume_1_volumen_utilizado
+      name: Almacenamiento
+      min: 0
+      max: 100
+      needle: true
+      severity:
+        green: 0
+        yellow: 75
+        red: 90
+    - type: tile
+      entity: sensor.infraestructura_danieta_nas_temperatura
+      name: Temperatura NAS
+    - type: entities
+      title: Memoria
+      show_header_toggle: false
+      entities:
+      - sensor.infraestructura_danieta_nas_memoria_disponible_real
+      - sensor.infraestructura_danieta_nas_memoria_total_real
+      - sensor.infraestructura_danieta_nas_memoria_disponible_intercambio
+  - type: grid
+    cards:
+    - type: heading
+      heading: Discos y almacenamiento
+      icon: mdi:harddisk
+    - type: entities
+      title: Disco 1
+      show_header_toggle: false
+      entities:
+      - sensor.infraestructura_danieta_nas_drive_1_estado
+      - sensor.infraestructura_danieta_nas_drive_1_temperatura
+      - binary_sensor.infraestructura_danieta_nas_drive_1_por_debajo_de_la_vida_restante_minima
+      - binary_sensor.infraestructura_danieta_nas_drive_1_superado_el_maximo_de_sectores_defectuosos
+    - type: entities
+      title: Disco 2
+      show_header_toggle: false
+      entities:
+      - sensor.infraestructura_danieta_nas_drive_2_estado
+      - sensor.infraestructura_danieta_nas_drive_2_temperatura
+      - binary_sensor.infraestructura_danieta_nas_drive_2_por_debajo_de_la_vida_restante_minima
+      - binary_sensor.infraestructura_danieta_nas_drive_2_superado_el_maximo_de_sectores_defectuosos
+    - type: entities
+      title: Volumen
+      show_header_toggle: false
+      entities:
+      - sensor.infraestructura_danieta_nas_volume_1_estado
+      - sensor.infraestructura_danieta_nas_volume_1_espacio_usado
+      - sensor.infraestructura_danieta_nas_volume_1_volumen_utilizado
+  - type: grid
+    cards:
+    - type: heading
+      heading: Copias y mantenimiento
+      icon: mdi:shield-check
+    - type: entities
+      title: Copias de seguridad
+      show_header_toggle: false
+      entities:
+      - sensor.backup_backup_manager_state
+      - sensor.backup_last_successful_automatic_backup
+      - sensor.backup_last_successful_automatic_backup_size
+      - sensor.backup_next_scheduled_automatic_backup
+      - sensor.backup_last_attempted_automatic_backup
+    - type: entities
+      title: Seguridad y actualizaciones
+      show_header_toggle: false
+      entities:
+      - binary_sensor.infraestructura_danieta_nas_estado_de_seguridad
+      - update.infraestructura_danieta_nas_actualizacion_de_dsm
+    - type: custom:expander-card
+      title: Administración del NAS
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: entities
+        show_header_toggle: false
+        entities:
+        - select.infraestructura_danieta_nas_modo_de_velocidad_del_ventilador
+      - type: button
+        name: Reiniciar Synology
+        icon: mdi:restart
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.infraestructura_danieta_nas_reiniciar
+          confirmation:
+            text: ¿Seguro que quieres reiniciar el servidor Synology?
+      - type: button
+        name: Apagar Synology
+        icon: mdi:power
+        tap_action:
+          action: perform-action
+          perform_action: button.press
+          target:
+            entity_id: button.infraestructura_danieta_nas_apagar
+          confirmation:
+            text: ¿Seguro que quieres apagar el servidor? Home Assistant dejará de estar disponible.
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Red
+      icon: mdi:lan
+    - type: tile
+      entity: sensor.infraestructura_danieta_nas_velocidad_de_descarga
+      name: Descarga
+      icon: mdi:download
+    - type: tile
+      entity: sensor.infraestructura_danieta_nas_velocidad_de_subida
+      name: Subida
+      icon: mdi:upload
+    - type: custom:plotly-graph
+      title: Tráfico de red
+      hours_to_show: 24
+      refresh_interval: 120
+      entities:
+      - entity: sensor.infraestructura_danieta_nas_velocidad_de_descarga
+        name: Descarga
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: false
+        line:
+          color: '#3489cf'
+          shape: linear
+          width: 2
+      - entity: sensor.infraestructura_danieta_nas_velocidad_de_subida
+        name: Subida
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: false
+        line:
+          color: '#42a584'
+          shape: linear
+          width: 2
+      layout:
+        height: 340
+        dragmode: pan
+        hovermode: x unified
+        showlegend: true
+        legend:
+          orientation: h
+        xaxis:
+          tickformat: '%H:%M'
+        yaxis:
+          rangemode: tozero
+          nticks: 8
+      grid_options:
+        columns: full
+  - type: grid
+    cards:
+    - type: heading
+      heading: Baterías
+      icon: mdi:battery
+    - type: tile
+      entity: sensor.casa_baterias_bajas
+      name: Baterías por debajo del 20 %
+      color: red
+      grid_options:
+        columns: full
+    - type: custom:auto-entities
+      show_empty: false
+      card:
+        type: entities
+        title: Baterías bajas
+        show_header_toggle: false
+      filter:
+        include:
+        - domain: sensor
+          attributes:
+            device_class: battery
+          state: < 20
+      sort:
+        method: state
+        numeric: true
+    - type: custom:auto-entities
+      card:
+        type: entities
+        title: Todas las baterías
+        show_header_toggle: false
+      filter:
+        include:
+        - domain: sensor
+          attributes:
+            device_class: battery
+      sort:
+        method: state
+        numeric: true
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Histórico del servidor
+      icon: mdi:chart-line
+    - type: custom:plotly-graph
+      title: CPU y RAM
+      hours_to_show: 24
+      refresh_interval: 120
+      entities:
+      - entity: sensor.infraestructura_danieta_nas_utilizacion_de_cpu_total
+        name: CPU
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: false
+        line:
+          color: '#42a584'
+          shape: linear
+          width: 2
+      - entity: sensor.infraestructura_danieta_nas_uso_de_memoria_real
+        name: RAM
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: false
+        line:
+          color: '#3489cf'
+          shape: linear
+          width: 2
+      layout:
+        height: 340
+        dragmode: pan
+        hovermode: x unified
+        showlegend: true
+        legend:
+          orientation: h
+        xaxis:
+          tickformat: '%H:%M'
+        yaxis:
+          range:
+          - 0
+          - 100
+          dtick: 20
+          title:
+            text: '%'
+      grid_options:
+        columns: full
+    - type: custom:plotly-graph
+      title: Temperaturas
+      hours_to_show: 24
+      refresh_interval: 120
+      entities:
+      - entity: sensor.infraestructura_danieta_nas_temperatura
+        name: NAS
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#e58a35'
+          shape: spline
+          width: 2
+          smoothing: 0.6
+      - entity: sensor.infraestructura_danieta_nas_drive_1_temperatura
+        name: Disco 1
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#3489cf'
+          shape: spline
+          width: 2
+          smoothing: 0.6
+      - entity: sensor.infraestructura_danieta_nas_drive_2_temperatura
+        name: Disco 2
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#42a584'
+          shape: spline
+          width: 2
+          smoothing: 0.6
+      layout:
+        height: 340
+        dragmode: pan
+        hovermode: x unified
+        showlegend: true
+        legend:
+          orientation: h
+        xaxis:
+          tickformat: '%H:%M'
+        yaxis:
+          title:
+            text: °C
+          tickformat: .1f
+          nticks: 8
+      grid_options:
+        columns: full
+  visible: false
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: system
+      parent: mas
+      here: sistema
+      heading: Sistema
+- title: Mandos
+  path: mandos
+  icon: mdi:remote
+  type: panel
+  cards:
+  - type: vertical-stack
+    cards:
+    - type: custom:danieta-navigation
+      page: remote
+      parent: habitaciones
+      here: mandos
+      heading: Mandos
+    - type: custom:danieta-mandos-dashboard
+  visible: false
+- title: Configuración
+  path: configuracion
+  icon: mdi:cog
+  type: panel
+  cards:
+  - type: vertical-stack
+    cards:
+    - type: custom:danieta-navigation
+      page: settings
+      parent: mas
+      here: configuracion
+      heading: Configuración
+    - type: custom:danieta-config-card
+  visible: false
+- title: Escenas
+  path: escenas
+  icon: mdi:palette
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: custom:auto-entities
+      card:
+        type: entities
+        title: Escenas disponibles
+        show_header_toggle: false
+      filter:
+        include:
+        - domain: scene
+        exclude:
+        - state: unavailable
+      sort:
+        method: name
+      else:
+        type: markdown
+        content: No hay escenas disponibles.
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: house
+      parent: inicio
+      here: escenas
+      heading: Escenas
+  visible: false
+- title: Humedad
+  path: humedad
+  icon: mdi:chart-line
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Histórico de humedad
+      icon: mdi:water-percent
+    - type: custom:plotly-graph
+      title: Humedad por estancia
+      hours_to_show: current_day
+      refresh_interval: 60
+      entities:
+      - entity: sensor.salon_salon_humedad
+        name: Salón
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#e58a35'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.dormitorio_habitacion_principal_humedad
+        name: Dormitorio
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#3489cf'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.gonzalo_gonzalo_humedad
+        name: Gonzalo
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#42a584'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.despaho_despacho_humedad
+        name: Despacho
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#9568c9'
+          shape: spline
+          width: 2.5
+          smoothing: 0.6
+      - entity: sensor.casa_humedad_exterior
+        name: Exterior
+        filters:
+        - force_numeric
+        - resample:
+            interval: 10m
+            interpolate: true
+        line:
+          color: '#888888'
+          shape: spline
+          width: 2
+          smoothing: 0.6
+        visible: legendonly
+      layout:
+        updatemenus: *id001
+        height: 440
+        dragmode: pan
+        hovermode: x unified
+        showlegend: true
+        legend:
+          orientation: h
+          x: 0
+          y: -0.19
+          yanchor: top
+        xaxis:
+          tickformat: '%H:%M'
+          rangeselector:
+            buttons:
+            - count: 1
+              step: day
+              label: 24h
+            - count: 7
+              step: day
+              label: 7d
+            - count: 1
+              step: month
+              label: Mes
+        yaxis:
+          title:
+            text: '%'
+          tickformat: .1f
+          nticks: 8
+        margin:
+          l: 55
+          r: 20
+          t: 98
+          b: 115
+      grid_options:
+        columns: full
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: stats
+      parent: estadisticas
+      here: humedad
+      heading: Humedad
+  visible: false
+- title: Válvulas
+  path: valvulas
+  icon: mdi:chart-line
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Actividad de las válvulas
+      icon: mdi:valve
+    - type: custom:plotly-graph
+      title: Actividad diaria
+      hours_to_show: current_day
+      refresh_interval: 60
+      entities:
+      - entity: binary_sensor.salon_salon_valvula
+        name: Salón
+        line:
+          color: '#e58a35'
+          shape: hv
+          width: 2
+        filters:
+        - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+      - entity: binary_sensor.dormitorio_habitacion_principal_valvula
+        name: Dormitorio
+        line:
+          color: '#3489cf'
+          shape: hv
+          width: 2
+        filters:
+        - map_y: 'y === "on" ? 3 : y === "off" ? 2 : null'
+      - entity: binary_sensor.gonzalo_gonzalo_valvula
+        name: Gonzalo
+        line:
+          color: '#42a584'
+          shape: hv
+          width: 2
+        filters:
+        - map_y: 'y === "on" ? 5 : y === "off" ? 4 : null'
+      - entity: binary_sensor.despaho_despacho_valvula
+        name: Despacho
+        line:
+          color: '#9568c9'
+          shape: hv
+          width: 2
+        filters:
+        - map_y: 'y === "on" ? 7 : y === "off" ? 6 : null'
+      - entity: binary_sensor.bano_pasillo_bano_pasillo_valvula
+        name: Baño pasillo
+        line:
+          color: '#ce647b'
+          shape: hv
+          width: 2
+        filters:
+        - map_y: 'y === "on" ? 9 : y === "off" ? 8 : null'
+      layout:
+        updatemenus: *id001
+        height: 430
+        dragmode: pan
+        hovermode: x unified
+        showlegend: true
+        legend:
+          orientation: h
+        xaxis:
+          tickformat: '%H:%M'
+        margin:
+          l: 85
+          r: 20
+          t: 98
+          b: 60
+        yaxis:
+          range:
+          - -0.5
+          - 9.5
+          tickvals:
+          - 0.5
+          - 2.5
+          - 4.5
+          - 6.5
+          - 8.5
+          ticktext:
+          - Salón
+          - Dormitorio
+          - Gonzalo
+          - Despacho
+          - Baño
+      grid_options:
+        columns: full
+    - type: custom:plotly-graph
+      title: Válvulas activas a la vez
+      hours_to_show: current_day
+      refresh_interval: 60
+      entities:
+      - entity: binary_sensor.salon_salon_valvula
+        internal: true
+        filters:
+        - store_var: salon
+      - entity: binary_sensor.dormitorio_habitacion_principal_valvula
+        internal: true
+        filters:
+        - store_var: dormitorio
+      - entity: binary_sensor.gonzalo_gonzalo_valvula
+        internal: true
+        filters:
+        - store_var: gonzalo
+      - entity: binary_sensor.despaho_despacho_valvula
+        internal: true
+        filters:
+        - store_var: despacho
+      - entity: binary_sensor.bano_pasillo_bano_pasillo_valvula
+        name: Válvulas activas
+        unit_of_measurement: válvulas
+        filters:
+        - fn: "({vars,xs,ys,get}) => {\n  const series = [vars.salon,vars.dormitorio,vars.gonzalo,vars.despacho,{xs,ys}];\n  const [from,to] =\
+            \ get('visible_range');\n  const end = Math.min(to, Date.now());\n  const changes = new Map([[from,[]],[end,[]]]);\n  series.forEach((row,id)\
+            \ => {\n    row.xs.forEach((x,i) => {\n      const t = +x;\n      if (t>end || !Number.isFinite(t)) return;\n      if (!changes.has(t))\
+            \ changes.set(t,[]);\n      changes.get(t).push([id,row.ys[i]]);\n    });\n  });\n  const status = Array(series.length).fill(null);\n\
+            \  const times = [], counts = [];\n  const add = (t,n) => { times.push(new Date(t)); counts.push(n); };\n  for (const t of [...changes.keys()].sort((a,b)=>a-b))\
+            \ {\n    for (const [id,value] of changes.get(t)) status[id] = value;\n    if (t<from) continue;\n    const count = status.every(v=>v==='on'||v==='off')\n\
+            \      ? status.filter(v=>v==='on').length : null;\n    const prev = counts.at(-1);\n    if (prev===count && t!==end) continue;\n\
+            \    if (count===null && prev!=null) add(t,prev);\n    add(t,count);\n  }\n  return {xs:times,ys:counts,states:[],statistics:[]};\n\
+            }"
+        line:
+          color: '#e58a35'
+          shape: hv
+          width: 3
+        connectgaps: false
+        hovertemplate: '%{x|%H:%M:%S} · Activas: %{y:.0f} de 5<extra></extra>'
+      layout:
+        updatemenus: *id001
+        height: 330
+        showlegend: false
+        dragmode: pan
+        margin:
+          l: 38
+          r: 24
+          t: 98
+          b: 45
+        xaxis:
+          tickformat: '%H:%M'
+        yaxis:
+          range:
+          - -0.25
+          - 5.25
+          tickmode: linear
+          tick0: 0
+          dtick: 1
+          fixedrange: true
+      grid_options:
+        columns: full
+    - type: history-graph
+      title: Estados de las válvulas - últimas 24 h
+      hours_to_show: 24
+      entities:
+      - entity: binary_sensor.salon_salon_valvula
+        name: Salón
+      - entity: binary_sensor.dormitorio_habitacion_principal_valvula
+        name: Dormitorio
+      - entity: binary_sensor.gonzalo_gonzalo_valvula
+        name: Gonzalo
+      - entity: binary_sensor.despaho_despacho_valvula
+        name: Despacho
+      - entity: binary_sensor.bano_pasillo_bano_pasillo_valvula
+        name: Baño pasillo
+      grid_options:
+        columns: full
+    - type: entities
+      title: Horas de actividad hoy
+      show_header_toggle: false
+      entities:
+      - entity: sensor.valvula_salon_horas_hoy
+        name: Salón
+      - entity: sensor.valvula_dormitorio_horas_hoy
+        name: Dormitorio
+      - entity: sensor.valvula_gonzalo_horas_hoy
+        name: Gonzalo
+      - entity: sensor.valvula_despacho_horas_hoy
+        name: Despacho
+      - entity: sensor.valvula_bano_pasillo_horas_hoy
+        name: Baño pasillo
+    - type: markdown
+      content: '**Actividad respecto al día transcurrido**
+
+
+        {% set horas = (now() - today_at(''00:00'')).total_seconds() / 3600 %}
+
+        - Salón: {{ (states(''sensor.valvula_salon_horas_hoy'')|float(0) / horas * 100)|round(1) if horas > 0 and is_number(states(''sensor.valvula_salon_horas_hoy''))
+        else ''—'' }} %
+
+        - Dormitorio: {{ (states(''sensor.valvula_dormitorio_horas_hoy'')|float(0) / horas * 100)|round(1) if horas > 0 and is_number(states(''sensor.valvula_dormitorio_horas_hoy''))
+        else ''—'' }} %
+
+        - Gonzalo: {{ (states(''sensor.valvula_gonzalo_horas_hoy'')|float(0) / horas * 100)|round(1) if horas > 0 and is_number(states(''sensor.valvula_gonzalo_horas_hoy''))
+        else ''—'' }} %
+
+        - Despacho: {{ (states(''sensor.valvula_despacho_horas_hoy'')|float(0) / horas * 100)|round(1) if horas > 0 and is_number(states(''sensor.valvula_despacho_horas_hoy''))
+        else ''—'' }} %
+
+        - Baño pasillo: {{ (states(''sensor.valvula_bano_pasillo_horas_hoy'')|float(0) / horas * 100)|round(1) if horas > 0 and is_number(states(''sensor.valvula_bano_pasillo_horas_hoy''))
+        else ''—'' }} %'
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: stats
+      parent: estadisticas
+      here: valvulas
+      heading: Válvulas
+  visible: false
+- title: Por estancia
+  path: detalle-clima
+  icon: mdi:chart-line
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: heading
+      heading: Análisis individual
+      icon: mdi:chart-timeline-variant
+    - type: custom:expander-card
+      title: Salón
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:plotly-graph
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+        - entity: sensor.salon_salon_temperatura
+          name: Sensor independiente
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#e58a35'
+            shape: spline
+            width: 3
+            smoothing: 0.6
+          unit_of_measurement: °C
+        - entity: climate.salon_salon
+          name: Termostato
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#9568c9'
+            shape: spline
+            width: 2
+            smoothing: 0.6
+          attribute: current_temperature
+          unit_of_measurement: °C
+        - entity: climate.salon_salon
+          attribute: temperature
+          name: Consigna
+          unit_of_measurement: °C
+          line:
+            color: '#888888'
+            width: 2
+            dash: dash
+            shape: hv
+        - entity: sensor.salon_salon_humedad
+          name: Humedad
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#3489cf'
+            shape: spline
+            width: 2
+            smoothing: 0.6
+          unit_of_measurement: '%'
+        - entity: binary_sensor.salon_salon_valvula
+          name: Válvula
+          unit_of_measurement: Estado
+          filters:
+          - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+          line:
+            color: '#42a584'
+            shape: hv
+            width: 1
+          fill: tozeroy
+          fillcolor: rgba(66,165,132,0.20)
+        layout:
+          updatemenus: *id001
+          margin:
+            t: 98
+          height: 420
+          dragmode: pan
+          hovermode: x unified
+          showlegend: true
+          legend:
+            orientation: h
+          xaxis:
+            tickformat: '%H:%M'
+      - type: markdown
+        content: '{% set s = states(''sensor.salon_salon_temperatura'') %}
+
+          {% set t = state_attr(''climate.salon_salon'', ''current_temperature'') %}
+
+          {% set m = states(''sensor.desviacion_salon_media_24h'') %}
+
+          {% set cobertura = state_attr(''sensor.desviacion_salon_media_24h'', ''age_coverage_ratio'') %}
+
+          | Sensor independiente | Termostato | Diferencia actual | Media últimas 24 h |
+
+          | :---: | :---: | :---: | :---: |
+
+          | {{ ''%.2f °C''|format(s|float) if is_number(s) else ''—'' }} | {{ ''%.2f °C''|format(t|float) if is_number(t) else ''—'' }} | {{ ''%+.2f
+          °C''|format(t|float - s|float) if is_number(t) and is_number(s) else ''—'' }} | {{ ''%+.2f °C''|format(m|float) if is_number(m) else
+          ''—'' }} |
+
+
+          {% if is_number(cobertura) and cobertura|float < 0.99 %} *Histórico aún parcial ({{ (cobertura|float * 100)|round(0) }} % de la ventana
+          temporal).* {% elif not is_number(m) %} *Recopilando datos para la media.* {% endif %}
+
+
+          Positivo = el termostato mide más que el sensor.'
+    - type: custom:expander-card
+      title: Dormitorio
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:plotly-graph
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+        - entity: sensor.dormitorio_habitacion_principal_temperatura
+          name: Sensor independiente
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#e58a35'
+            shape: spline
+            width: 3
+            smoothing: 0.6
+          unit_of_measurement: °C
+        - entity: climate.dormitorio_habitacion_principal
+          name: Termostato
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#9568c9'
+            shape: spline
+            width: 2
+            smoothing: 0.6
+          attribute: current_temperature
+          unit_of_measurement: °C
+        - entity: climate.dormitorio_habitacion_principal
+          attribute: temperature
+          name: Consigna
+          unit_of_measurement: °C
+          line:
+            color: '#888888'
+            width: 2
+            dash: dash
+            shape: hv
+        - entity: sensor.dormitorio_habitacion_principal_humedad
+          name: Humedad
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#3489cf'
+            shape: spline
+            width: 2
+            smoothing: 0.6
+          unit_of_measurement: '%'
+        - entity: binary_sensor.dormitorio_habitacion_principal_valvula
+          name: Válvula
+          unit_of_measurement: Estado
+          filters:
+          - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+          line:
+            color: '#42a584'
+            shape: hv
+            width: 1
+          fill: tozeroy
+          fillcolor: rgba(66,165,132,0.20)
+        layout:
+          updatemenus: *id001
+          margin:
+            t: 98
+          height: 420
+          dragmode: pan
+          hovermode: x unified
+          showlegend: true
+          legend:
+            orientation: h
+          xaxis:
+            tickformat: '%H:%M'
+      - type: markdown
+        content: '{% set s = states(''sensor.dormitorio_habitacion_principal_temperatura'') %}
+
+          {% set t = state_attr(''climate.dormitorio_habitacion_principal'', ''current_temperature'') %}
+
+          {% set m = states(''sensor.desviacion_dormitorio_media_24h'') %}
+
+          {% set cobertura = state_attr(''sensor.desviacion_dormitorio_media_24h'', ''age_coverage_ratio'') %}
+
+          | Sensor independiente | Termostato | Diferencia actual | Media últimas 24 h |
+
+          | :---: | :---: | :---: | :---: |
+
+          | {{ ''%.2f °C''|format(s|float) if is_number(s) else ''—'' }} | {{ ''%.2f °C''|format(t|float) if is_number(t) else ''—'' }} | {{ ''%+.2f
+          °C''|format(t|float - s|float) if is_number(t) and is_number(s) else ''—'' }} | {{ ''%+.2f °C''|format(m|float) if is_number(m) else
+          ''—'' }} |
+
+
+          {% if is_number(cobertura) and cobertura|float < 0.99 %} *Histórico aún parcial ({{ (cobertura|float * 100)|round(0) }} % de la ventana
+          temporal).* {% elif not is_number(m) %} *Recopilando datos para la media.* {% endif %}
+
+
+          Positivo = el termostato mide más que el sensor.'
+    - type: custom:expander-card
+      title: Gonzalo
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:plotly-graph
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+        - entity: sensor.gonzalo_gonzalo_temperatura
+          name: Sensor independiente
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#e58a35'
+            shape: spline
+            width: 3
+            smoothing: 0.6
+          unit_of_measurement: °C
+        - entity: climate.gonzalo_gonzalo
+          name: Termostato
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#9568c9'
+            shape: spline
+            width: 2
+            smoothing: 0.6
+          attribute: current_temperature
+          unit_of_measurement: °C
+        - entity: climate.gonzalo_gonzalo
+          attribute: temperature
+          name: Consigna
+          unit_of_measurement: °C
+          line:
+            color: '#888888'
+            width: 2
+            dash: dash
+            shape: hv
+        - entity: sensor.gonzalo_gonzalo_humedad
+          name: Humedad
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#3489cf'
+            shape: spline
+            width: 2
+            smoothing: 0.6
+          unit_of_measurement: '%'
+        - entity: binary_sensor.gonzalo_gonzalo_valvula
+          name: Válvula
+          unit_of_measurement: Estado
+          filters:
+          - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+          line:
+            color: '#42a584'
+            shape: hv
+            width: 1
+          fill: tozeroy
+          fillcolor: rgba(66,165,132,0.20)
+        layout:
+          updatemenus: *id001
+          margin:
+            t: 98
+          height: 420
+          dragmode: pan
+          hovermode: x unified
+          showlegend: true
+          legend:
+            orientation: h
+          xaxis:
+            tickformat: '%H:%M'
+      - type: markdown
+        content: '{% set s = states(''sensor.gonzalo_gonzalo_temperatura'') %}
+
+          {% set t = state_attr(''climate.gonzalo_gonzalo'', ''current_temperature'') %}
+
+          {% set m = states(''sensor.desviacion_gonzalo_media_24h'') %}
+
+          {% set cobertura = state_attr(''sensor.desviacion_gonzalo_media_24h'', ''age_coverage_ratio'') %}
+
+          | Sensor independiente | Termostato | Diferencia actual | Media últimas 24 h |
+
+          | :---: | :---: | :---: | :---: |
+
+          | {{ ''%.2f °C''|format(s|float) if is_number(s) else ''—'' }} | {{ ''%.2f °C''|format(t|float) if is_number(t) else ''—'' }} | {{ ''%+.2f
+          °C''|format(t|float - s|float) if is_number(t) and is_number(s) else ''—'' }} | {{ ''%+.2f °C''|format(m|float) if is_number(m) else
+          ''—'' }} |
+
+
+          {% if is_number(cobertura) and cobertura|float < 0.99 %} *Histórico aún parcial ({{ (cobertura|float * 100)|round(0) }} % de la ventana
+          temporal).* {% elif not is_number(m) %} *Recopilando datos para la media.* {% endif %}
+
+
+          Positivo = el termostato mide más que el sensor.'
+    - type: custom:expander-card
+      title: Despacho
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:plotly-graph
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+        - entity: sensor.despaho_despacho_temperatura
+          name: Sensor independiente
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#e58a35'
+            shape: spline
+            width: 3
+            smoothing: 0.6
+          unit_of_measurement: °C
+        - entity: climate.despaho_despacho
+          name: Termostato
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#9568c9'
+            shape: spline
+            width: 2
+            smoothing: 0.6
+          attribute: current_temperature
+          unit_of_measurement: °C
+        - entity: climate.despaho_despacho
+          attribute: temperature
+          name: Consigna
+          unit_of_measurement: °C
+          line:
+            color: '#888888'
+            width: 2
+            dash: dash
+            shape: hv
+        - entity: sensor.despaho_despacho_humedad
+          name: Humedad
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#3489cf'
+            shape: spline
+            width: 2
+            smoothing: 0.6
+          unit_of_measurement: '%'
+        - entity: binary_sensor.despaho_despacho_valvula
+          name: Válvula
+          unit_of_measurement: Estado
+          filters:
+          - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+          line:
+            color: '#42a584'
+            shape: hv
+            width: 1
+          fill: tozeroy
+          fillcolor: rgba(66,165,132,0.20)
+        layout:
+          updatemenus: *id001
+          margin:
+            t: 98
+          height: 420
+          dragmode: pan
+          hovermode: x unified
+          showlegend: true
+          legend:
+            orientation: h
+          xaxis:
+            tickformat: '%H:%M'
+      - type: markdown
+        content: '{% set s = states(''sensor.despaho_despacho_temperatura'') %}
+
+          {% set t = state_attr(''climate.despaho_despacho'', ''current_temperature'') %}
+
+          {% set m = states(''sensor.desviacion_despacho_media_24h'') %}
+
+          {% set cobertura = state_attr(''sensor.desviacion_despacho_media_24h'', ''age_coverage_ratio'') %}
+
+          | Sensor independiente | Termostato | Diferencia actual | Media últimas 24 h |
+
+          | :---: | :---: | :---: | :---: |
+
+          | {{ ''%.2f °C''|format(s|float) if is_number(s) else ''—'' }} | {{ ''%.2f °C''|format(t|float) if is_number(t) else ''—'' }} | {{ ''%+.2f
+          °C''|format(t|float - s|float) if is_number(t) and is_number(s) else ''—'' }} | {{ ''%+.2f °C''|format(m|float) if is_number(m) else
+          ''—'' }} |
+
+
+          {% if is_number(cobertura) and cobertura|float < 0.99 %} *Histórico aún parcial ({{ (cobertura|float * 100)|round(0) }} % de la ventana
+          temporal).* {% elif not is_number(m) %} *Recopilando datos para la media.* {% endif %}
+
+
+          Positivo = el termostato mide más que el sensor.'
+    - type: custom:expander-card
+      title: Baño pasillo
+      expanded: false
+      grid_options:
+        columns: full
+      cards:
+      - type: custom:plotly-graph
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+        - entity: sensor.casa_temperatura_bano_pasillo
+          name: Termostato
+          filters:
+          - force_numeric
+          - resample:
+              interval: 10m
+              interpolate: true
+          line:
+            color: '#e58a35'
+            shape: spline
+            width: 3
+            smoothing: 0.6
+          unit_of_measurement: °C
+        - entity: climate.bano_pasillo_bano_pasillo
+          attribute: temperature
+          name: Consigna
+          unit_of_measurement: °C
+          line:
+            color: '#888888'
+            width: 2
+            dash: dash
+            shape: hv
+        - entity: binary_sensor.bano_pasillo_bano_pasillo_valvula
+          name: Válvula
+          unit_of_measurement: Estado
+          filters:
+          - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+          line:
+            color: '#42a584'
+            shape: hv
+            width: 1
+          fill: tozeroy
+          fillcolor: rgba(66,165,132,0.20)
+        layout:
+          updatemenus: *id001
+          margin:
+            t: 98
+          height: 420
+          dragmode: pan
+          hovermode: x unified
+          showlegend: true
+          legend:
+            orientation: h
+          xaxis:
+            tickformat: '%H:%M'
+      - type: markdown
+        content: Temperatura medida por el propio termostato. No hay sensor independiente para calcular la desviación.
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: stats
+      parent: estadisticas
+      here: detalle-clima
+      heading: Por estancia
+  visible: false
+- title: Luces
+  path: historico-luces
+  icon: mdi:chart-line
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    column_span: 3
+    cards:
+    - type: custom:danieta-light-history-card
+      entity: sensor.casa_luces_encendidas
+      grid_options:
+        columns: full
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: stats
+      parent: estadisticas
+      here: historico-luces
+      heading: Luces
+  visible: false
+- title: Toldos
+  path: historico-toldos
+  icon: mdi:chart-line
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    column_span: 2
+    cards:
+    - type: custom:danieta-position-history-card
+      title: Histórico de apertura
+      entities:
+      - entity: cover.salon_awning_0001
+        name: Toldo salón
+        attribute: current_position
+        color: '#e58a35'
+      - entity: cover.dormitorio_awning_0002
+        name: Toldo dormitorio
+        attribute: current_position
+        color: '#3489cf'
+      grid_options:
+        columns: full
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: stats
+      parent: estadisticas
+      here: historico-toldos
+      heading: Toldos
+  visible: false
+- title: Extractor
+  path: historico-extractor
+  icon: mdi:chart-line
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: custom:danieta-position-history-card
+      title: Histórico del extractor
+      entities:
+      - entity: cover.extractor_bano
+        name: Apertura calibrada
+        attribute: current_position
+        color: '#42a584'
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: stats
+      parent: estadisticas
+      here: historico-extractor
+      heading: Extractor
+  visible: false
+- title: Limpieza
+  path: limpieza
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: custom:danieta-roomba
+      grid_options:
+        columns: full
+  - type: grid
+    cards:
+    - type: history-graph
+      title: Actividad · últimas 24 horas
+      hours_to_show: 24
+      entities:
+      - entity: sensor.danieta_roomba
+        name: Roomba
+      grid_options:
+        columns: full
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: robot
+      parent: habitaciones
+      here: limpieza
+      heading: Limpieza
+  visible: false
+- title: Mapas e historial
+  path: limpieza-mapas
+  icon: mdi:map-clock
+  type: sections
+  max_columns: 2
+  sections:
+  - type: grid
+    cards:
+    - type: custom:danieta-roomba-info
+      kind: maps
+      grid_options:
+        columns: full
+  - type: grid
+    cards:
+    - type: custom:danieta-roomba-info
+      kind: history
+      grid_options:
+        columns: full
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: robot
+      parent: habitaciones
+      here: limpieza-mapas
+      heading: Mapas e historial
+  visible: false
+- title: Mantenimiento
+  path: limpieza-cuidados
+  icon: mdi:tools
+  type: sections
+  max_columns: 1
+  sections:
+  - type: grid
+    cards:
+    - type: custom:danieta-roomba-info
+      kind: care
+      grid_options:
+        columns: full
+  header:
+    card:
+      type: custom:danieta-navigation
+      page: robot
+      parent: habitaciones
+      here: limpieza-cuidados
+      heading: Mantenimiento
+  visible: false
+- title: Automatizaciones
+  path: automatizaciones
+  icon: mdi:calendar-clock
+  type: panel
+  cards:
+  - type: vertical-stack
+    cards:
+    - type: custom:danieta-navigation
+      page: routines
+      parent: mas
+      here: automatizaciones
+      heading: Automatizaciones
+    - type: custom:programador-card-v2
+  visible: false

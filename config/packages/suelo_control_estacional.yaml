@@ -1,0 +1,120 @@
+input_number:
+  suelo_calefaccion_on:
+    name: Encender calefacción · Consigna
+    min: 5
+    max: 50
+    step: 0.5
+    mode: box
+    unit_of_measurement: °C
+    icon: mdi:fire
+  suelo_calefaccion_off:
+    name: Apagar calefacción · Consigna
+    min: 5
+    max: 50
+    step: 0.5
+    mode: box
+    unit_of_measurement: °C
+    icon: mdi:fire-off
+  suelo_refrigeracion_on:
+    name: Encender refrigeración · Consigna
+    min: 5
+    max: 50
+    step: 0.5
+    mode: box
+    unit_of_measurement: °C
+    icon: mdi:snowflake
+  suelo_refrigeracion_off:
+    name: Apagar refrigeración · Consigna
+    min: 5
+    max: 50
+    step: 0.5
+    mode: box
+    unit_of_measurement: °C
+    icon: mdi:snowflake-off
+input_boolean:
+  suelo_incluir_salon:
+    name: Incluir Salón
+    icon: mdi:thermostat
+  suelo_incluir_dormitorio:
+    name: Incluir Dormitorio principal
+    icon: mdi:thermostat
+  suelo_incluir_despacho:
+    name: Incluir Despacho
+    icon: mdi:thermostat
+  suelo_incluir_gonzalo:
+    name: Incluir Gonzalo
+    icon: mdi:thermostat
+  suelo_incluir_bano_pasillo:
+    name: Incluir Baño pasillo
+    icon: mdi:thermostat
+  suelo_config_inicializada:
+    name: Suelo · Configuración inicializada
+    icon: mdi:check-circle
+  suelo_bloquear_directas_verano:
+    name: Bloquear programaciones directas del suelo en verano
+    icon: mdi:shield-lock
+template:
+  - sensor:
+      - name: Suelo control general
+        unique_id: suelo_control_general_v1
+        default_entity_id: sensor.suelo_control_general
+        icon: mdi:home-thermometer
+        availability: '{{ is_state(''input_boolean.suelo_config_inicializada'', ''on'') }}'
+        state: |-
+          {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+          {{ (suelo_incluidos() | from_json) | count }}
+        attributes:
+          termostatos: |-
+            {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+            {{ suelo_catalogo() | from_json }}
+          incluidos: |-
+            {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+            {{ suelo_incluidos() | from_json }}
+          disponibles: |-
+            {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+            {{ suelo_disponibles() | from_json }}
+automation:
+  - id: suelo_control_inicializacion_v1
+    alias: Suelo · Inicializar configuración una sola vez
+    description: Carga valores iniciales y selección sin enviar ninguna orden a los termostatos.
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions:
+      - condition: state
+        entity_id: input_boolean.suelo_config_inicializada
+        state: 'off'
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.suelo_calefaccion_on
+        data:
+          value: 22
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.suelo_calefaccion_off
+        data:
+          value: 8
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.suelo_refrigeracion_on
+        data:
+          value: 25
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.suelo_refrigeracion_off
+        data:
+          value: 45
+      - action: input_boolean.turn_on
+        target:
+          entity_id:
+            - input_boolean.suelo_incluir_salon
+            - input_boolean.suelo_incluir_dormitorio
+            - input_boolean.suelo_incluir_despacho
+            - input_boolean.suelo_incluir_gonzalo
+            - input_boolean.suelo_incluir_bano_pasillo
+            - input_boolean.suelo_bloquear_directas_verano
+      - action: input_boolean.turn_on
+        target:
+          entity_id: input_boolean.suelo_config_inicializada
+    mode: single

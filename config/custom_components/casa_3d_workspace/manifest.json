@@ -1,0 +1,9 @@
+{
+  "domain": "casa_3d_workspace",
+  "name": "Casa 3D Workspace",
+  "version": "1.0.0",
+  "documentation": "https://www.home-assistant.io/developers/",
+  "dependencies": ["websocket_api"],
+  "codeowners": [],
+  "iot_class": "local_push"
+}

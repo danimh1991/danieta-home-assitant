@@ -1,0 +1,22 @@
+- id: '1797963508765'
+  alias: Google Home - Sincronización automática
+  description: Sincroniza Google Home al añadir o eliminar entidades y al reiniciar
+    HA.
+  triggers:
+  - trigger: homeassistant
+    event: start
+  - trigger: event
+    event_type: entity_registry_updated
+    event_data:
+      action: create
+  - trigger: event
+    event_type: entity_registry_updated
+    event_data:
+      action: remove
+  conditions: []
+  actions:
+  - delay: 00:00:30
+  - action: google_assistant.request_sync
+    data:
+      agent_user_id: 51155c13875542cba8dc3739bbf4fdf6
+  mode: restart

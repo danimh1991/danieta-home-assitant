@@ -1,0 +1,130 @@
+default_config:
+
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+recorder:
+  purge_keep_days: 365
+
+homeassistant:
+  packages: !include_dir_named packages
+
+input_select:
+  modo_climatizacion:
+    name: Modo climatización
+    icon: mdi:sun-snowflake
+    options:
+      - Invierno
+      - Verano
+      
+lovelace:
+  resource_mode: yaml
+  resources:
+    - url: /local/danieta-tuya-migration.js?v=0.1.0
+      type: module
+    - url: /local/danieta-roomba.js?v=1.1.2
+      type: module
+    - url: /local/danieta-light-history-card.js?v=1.1.0
+      type: module
+    - url: /local/danieta-position-history-card.js?v=1.0.0
+      type: module
+    - url: /local/danieta-mandos-card.js?v=1.1.0
+      type: module
+    - url: /local/danieta-multimedia-card.js?v=1.0.0
+      type: module
+    - url: /local/danieta-navigation.js?v=1.1.1
+      type: module
+    - url: /local/danieta-config-card.js?v=4.0.1
+      type: module
+    - url: /local/casa-3d-workspace.js?v=1.2.1
+      type: module
+    - url: /local/community/lovelace-auto-entities/auto-entities.js?v=167744584-v1.16.1
+      type: module
+    - url: /local/community/lovelace-plotly-graph-card/plotly-graph-card.js?v=413812496-v4.0.2
+      type: module
+    - url: /local/community/lovelace-expander-card/expander-card.js?v=677140532-7.3.8
+      type: module
+    - url: /local/community/Bubble-Card/bubble-card.js?v=680112919-v3.4.3
+      type: module
+    - url: /local/community/button-card/button-card.js?v=146194325-v7.1.1
+      type: module
+    - url: /local/programador-card-v2.js?v=1.6.0
+      type: module
+    - url: /local/danieta-widget-manager-card.js?v=1.1.0
+      type: module
+    - url: /local/community/picture-studio-card/picture-studio.js
+      type: module
+    - url: /local/vacation-card.js?v=1.8.0
+      type: module
+
+  dashboards:
+    danieta-admin:
+      mode: yaml
+      title: Admin
+      icon: mdi:cog
+      require_admin: true
+      show_in_sidebar: true
+      filename: dashboards/danieta-admin.yaml
+    danieta-roomba:
+      mode: yaml
+      title: Roomba
+      icon: mdi:robot-vacuum
+      show_in_sidebar: false
+      filename: dashboards/danieta-roomba.yaml
+    casa-3d-workspace:
+      mode: yaml
+      filename: dashboards/casa-3d-workspace.yaml
+      title: Plano
+      icon: mdi:floor-plan
+      show_in_sidebar: true
+      require_admin: false
+    vacaciones-yaml:
+      mode: yaml
+      filename: dashboards/vacaciones.yaml
+      title: Vacaciones
+      icon: mdi:beach
+      show_in_sidebar: true
+      require_admin: false
+    programador-automatizaciones:
+      mode: yaml
+      filename: dashboards/programador.yaml
+      title: Automatizaciones
+      icon: mdi:calendar-clock
+      show_in_sidebar: false
+      require_admin: false
+
+    mi-casa-yaml:
+      mode: yaml
+      filename: dashboards/danieta.yaml
+      title: Danieta
+      icon: mdi:home
+      show_in_sidebar: true
+      require_admin: false
+
+    temperaturas-yaml:
+      mode: yaml
+      filename: dashboards/temperaturas.yaml
+      title: Temperaturas
+      icon: mdi:thermometer
+      show_in_sidebar: false
+      require_admin: false
+    
+    danieta-widget-manager:
+      mode: yaml
+      filename: dashboards/danieta-widget-manager.yaml
+      title: Gestor de Widgets
+      icon: mdi:widgets
+      show_in_sidebar: false
+      require_admin: false
+
+casa_3d_workspace:
+
+danieta_config: {}
+
+danieta_mandos: {}
+
+google_assistant: !include google_assistant.yaml

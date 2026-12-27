@@ -1,0 +1,11 @@
+title: Casa 3D
+views:
+  - title: Casa
+    path: casa
+    icon: mdi:floor-plan
+    type: panel
+    cards:
+      - type: custom:casa-3d-workspace
+        image_ratio: 1.328125
+        min_sidebar_width: 290
+        bottom_gap: 12

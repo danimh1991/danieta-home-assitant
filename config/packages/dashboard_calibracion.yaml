@@ -1,0 +1,90 @@
+template:
+- triggers:
+  - trigger: time_pattern
+    minutes: /10
+  sensor:
+  - name: desviacion_salon_muestra
+    unique_id: casa_desviacion_salon_muestra
+    default_entity_id: sensor.desviacion_salon_muestra
+    unit_of_measurement: °C
+    availability: '{{ is_number(states(''sensor.salon_salon_temperatura'')) and is_number(state_attr(''climate.salon_salon'',
+      ''current_temperature'')) }}'
+    state: |-
+      {% set s = states('sensor.salon_salon_temperatura') %}
+      {% set t = state_attr('climate.salon_salon', 'current_temperature') %}
+      {{ (t|float - s|float)|round(3) if is_number(s) and is_number(t) else none }}
+    attributes:
+      sample_time: '{{ now().isoformat() }}'
+  - name: desviacion_dormitorio_muestra
+    unique_id: casa_desviacion_dormitorio_muestra
+    default_entity_id: sensor.desviacion_dormitorio_muestra
+    unit_of_measurement: °C
+    availability: '{{ is_number(states(''sensor.dormitorio_habitacion_principal_temperatura'')) and is_number(state_attr(''climate.dormitorio_habitacion_principal'',
+      ''current_temperature'')) }}'
+    state: |-
+      {% set s = states('sensor.dormitorio_habitacion_principal_temperatura') %}
+      {% set t = state_attr('climate.dormitorio_habitacion_principal', 'current_temperature') %}
+      {{ (t|float - s|float)|round(3) if is_number(s) and is_number(t) else none }}
+    attributes:
+      sample_time: '{{ now().isoformat() }}'
+  - name: desviacion_gonzalo_muestra
+    unique_id: casa_desviacion_gonzalo_muestra
+    default_entity_id: sensor.desviacion_gonzalo_muestra
+    unit_of_measurement: °C
+    availability: '{{ is_number(states(''sensor.gonzalo_gonzalo_temperatura'')) and is_number(state_attr(''climate.gonzalo_gonzalo'',
+      ''current_temperature'')) }}'
+    state: |-
+      {% set s = states('sensor.gonzalo_gonzalo_temperatura') %}
+      {% set t = state_attr('climate.gonzalo_gonzalo', 'current_temperature') %}
+      {{ (t|float - s|float)|round(3) if is_number(s) and is_number(t) else none }}
+    attributes:
+      sample_time: '{{ now().isoformat() }}'
+  - name: desviacion_despacho_muestra
+    unique_id: casa_desviacion_despacho_muestra
+    default_entity_id: sensor.desviacion_despacho_muestra
+    unit_of_measurement: °C
+    availability: '{{ is_number(states(''sensor.despaho_despacho_temperatura'')) and is_number(state_attr(''climate.despaho_despacho'',
+      ''current_temperature'')) }}'
+    state: |-
+      {% set s = states('sensor.despaho_despacho_temperatura') %}
+      {% set t = state_attr('climate.despaho_despacho', 'current_temperature') %}
+      {{ (t|float - s|float)|round(3) if is_number(s) and is_number(t) else none }}
+    attributes:
+      sample_time: '{{ now().isoformat() }}'
+sensor:
+- platform: statistics
+  name: desviacion_salon_media_24h
+  unique_id: casa_desviacion_salon_media_24h
+  entity_id: sensor.desviacion_salon_muestra
+  state_characteristic: mean
+  sampling_size: 200
+  max_age:
+    hours: 24
+  precision: 2
+- platform: statistics
+  name: desviacion_dormitorio_media_24h
+  unique_id: casa_desviacion_dormitorio_media_24h
+  entity_id: sensor.desviacion_dormitorio_muestra
+  state_characteristic: mean
+  sampling_size: 200
+  max_age:
+    hours: 24
+  precision: 2
+- platform: statistics
+  name: desviacion_gonzalo_media_24h
+  unique_id: casa_desviacion_gonzalo_media_24h
+  entity_id: sensor.desviacion_gonzalo_muestra
+  state_characteristic: mean
+  sampling_size: 200
+  max_age:
+    hours: 24
+  precision: 2
+- platform: statistics
+  name: desviacion_despacho_media_24h
+  unique_id: casa_desviacion_despacho_media_24h
+  entity_id: sensor.desviacion_despacho_muestra
+  state_characteristic: mean
+  sampling_size: 200
+  max_age:
+    hours: 24
+  precision: 2

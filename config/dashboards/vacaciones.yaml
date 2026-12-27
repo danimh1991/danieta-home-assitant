@@ -1,0 +1,8 @@
+title: Vacaciones
+views:
+  - title: Modo Vacaciones
+    path: inicio
+    icon: mdi:beach
+    type: panel
+    cards:
+      - type: custom:vacation-card

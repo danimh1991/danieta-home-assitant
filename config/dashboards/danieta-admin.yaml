@@ -1,0 +1,16 @@
+title: Admin
+views:
+- path: ajustes
+  title: Admin
+  type: panel
+  cards:
+  - type: custom:danieta-config-card
+    initial: covers
+- path: clima
+  title: Clima
+  type: panel
+  cards:
+  - type: custom:danieta-config-card
+    initial: climate
+  subview: true
+  back_path: /danieta-admin/ajustes

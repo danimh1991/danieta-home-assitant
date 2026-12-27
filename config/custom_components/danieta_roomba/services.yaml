@@ -1,0 +1,40 @@
+control:
+  name: Control de Roomba
+  description: Valida la orden y usa Matter o el favorito nativo de iRobot.
+  fields:
+    orden:
+      required: true
+      selector:
+        select:
+          options: [iniciar, favorito, pausar, reanudar, detener, base]
+    favorite_id:
+      selector:
+        text:
+    vivienda:
+      selector:
+        boolean:
+    areas:
+      selector:
+        area:
+          multiple: true
+    intensidad:
+      selector:
+        text:
+    tipo:
+      selector:
+        text:
+preferencias:
+  name: Preferencias de Roomba
+  description: Orden, destacados, confirmación y avisos de mantenimiento.
+  fields:
+    op:
+      required: true
+      selector:
+        select:
+          options: [star, up, down, confirm, alerts]
+    id:
+      selector:
+        text:
+    value:
+      selector:
+        boolean:

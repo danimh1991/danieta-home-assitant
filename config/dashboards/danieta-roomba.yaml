@@ -1,0 +1,52 @@
+title: Roomba
+views:
+  - title: Roomba
+    path: limpieza
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: custom:danieta-roomba
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: history-graph
+            title: Actividad · últimas 24 horas
+            hours_to_show: 24
+            entities:
+              - entity: sensor.danieta_roomba
+                name: Roomba
+            grid_options:
+              columns: full
+  - title: Mapas e historial
+    path: actividad
+    icon: mdi:map-clock
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: custom:danieta-roomba-info
+            kind: maps
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: custom:danieta-roomba-info
+            kind: history
+            grid_options:
+              columns: full
+  - title: Mantenimiento
+    path: mantenimiento
+    icon: mdi:tools
+    type: sections
+    max_columns: 1
+    sections:
+      - type: grid
+        cards:
+          - type: custom:danieta-roomba-info
+            kind: care
+            grid_options:
+              columns: full

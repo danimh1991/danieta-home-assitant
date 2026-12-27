@@ -1,0 +1,15 @@
+
+services:
+  homeassistant:
+    container_name: homeassistant
+    image: ghcr.io/home-assistant/home-assistant:2026.12.2
+    network_mode: host
+    restart: unless-stopped
+    stop_grace_period: 60s
+
+    environment:
+      TZ: Europe/Madrid
+
+    volumes:
+      - ./config:/config
+      - /etc/localtime:/etc/localtime:ro

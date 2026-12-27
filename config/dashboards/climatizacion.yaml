@@ -1,0 +1,1142 @@
+title: Climatización
+path: climatizacion
+icon: mdi:thermometer
+type: sections
+max_columns: 2
+sections:
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Control general
+        icon: mdi:home-thermometer
+      - !include climatizacion-control.yaml
+      - type: markdown
+        content: |-
+          {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+          {% set incluidos = suelo_incluidos() | from_json %}
+          {% set disponibles = suelo_disponibles() | from_json %}
+          **Participación en el control general**
+          {% for eid in suelo_catalogo() | from_json %}
+          - {{ state_attr(eid, 'friendly_name') or eid }}: {{ 'Incluido' if eid in incluidos else 'Excluido' }}{% if eid in incluidos and eid not in disponibles %} · No disponible{% endif %}
+          {% endfor %}
+          {% if is_state('input_select.modo_climatizacion','Verano') %}
+          *Las gráficas de válvulas actuales muestran la salida eléctrica; en verano su interpretación física es inversa.*
+          {% endif %}
+        grid_options:
+          columns: full
+      - type: tile
+        entity: sensor.casa_temperatura_media
+        name: Media interior
+      - type: tile
+        entity: sensor.casa_temperatura_exterior
+        name: Exterior
+      - type: tile
+        entity: sensor.casa_valvulas_activas
+        name: Válvulas activas
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Termostatos
+        icon: mdi:thermostat
+      - type: custom:auto-entities
+        card:
+          type: grid
+          columns: 2
+          square: false
+        card_param: cards
+        filter:
+          include:
+            - domain: climate
+              options:
+                type: tile
+                features:
+                  - type: target-temperature
+                  - type: climate-hvac-modes
+        grid_options:
+          columns: full
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Actividad de las válvulas
+        icon: mdi:valve
+      - type: custom:plotly-graph
+        title: Actividad diaria
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+          - entity: binary_sensor.salon_salon_valvula
+            name: Salón
+            line:
+              color: '#e58a35'
+              shape: hv
+              width: 2
+            filters:
+              - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+          - entity: binary_sensor.dormitorio_habitacion_principal_valvula
+            name: Dormitorio
+            line:
+              color: '#3489cf'
+              shape: hv
+              width: 2
+            filters:
+              - map_y: 'y === "on" ? 3 : y === "off" ? 2 : null'
+          - entity: binary_sensor.gonzalo_gonzalo_valvula
+            name: Gonzalo
+            line:
+              color: '#42a584'
+              shape: hv
+              width: 2
+            filters:
+              - map_y: 'y === "on" ? 5 : y === "off" ? 4 : null'
+          - entity: binary_sensor.despaho_despacho_valvula
+            name: Despacho
+            line:
+              color: '#9568c9'
+              shape: hv
+              width: 2
+            filters:
+              - map_y: 'y === "on" ? 7 : y === "off" ? 6 : null'
+          - entity: binary_sensor.bano_pasillo_bano_pasillo_valvula
+            name: Baño pasillo
+            line:
+              color: '#ce647b'
+              shape: hv
+              width: 2
+            filters:
+              - map_y: 'y === "on" ? 9 : y === "off" ? 8 : null'
+        layout:
+          updatemenus: &dias_clima
+            - type: buttons
+              direction: right
+              showactive: false
+              x: 0.5
+              xanchor: center
+              y: 1
+              yanchor: bottom
+              pad:
+                b: 42
+              font:
+                size: 12
+              buttons: |-
+                $fn ({get}) => {
+                  const today = new Date();
+                  today.setHours(0,0,0,0);
+                  const day = new Date(get('visible_range')[0]);
+                  day.setHours(0,0,0,0);
+                  const date = day.toLocaleDateString('es-ES',{day:'2-digit',month:'2-digit',year:'2-digit'});
+                  const button = (label,offset) => {
+                    const start = new Date(day);
+                    start.setDate(day.getDate()+offset);
+                    if (offset===0 || start>today) start.setTime(+today);
+                    const end = new Date(start);
+                    end.setDate(start.getDate()+1);
+                    return {label,method:'relayout',args:[{'xaxis.range':[+start,+end-1]}]};
+                  };
+                  const pickDate = ({menu}) => {
+                    const findPlot = root => {
+                      for (const card of root.querySelectorAll('plotly-graph')) {
+                        const plot = card.contentEl;
+                        if (plot?._fullLayout?.updatemenus?.includes(menu)) return plot;
+                      }
+                      for (const el of root.querySelectorAll('*')) {
+                        if (!el.shadowRoot) continue;
+                        const match = findPlot(el.shadowRoot);
+                        if (match) return match;
+                      }
+                    };
+                    const graph = findPlot(document);
+                    if (!graph) return;
+                    const dialog = document.createElement('dialog');
+                    dialog.setAttribute('aria-label','Elegir día');
+                    dialog.style.cssText = 'box-sizing:border-box;width:min(344px,94vw);padding:14px;border:0;border-radius:18px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#202124);box-shadow:0 12px 48px #0004';
+                    const host = document.createElement('div');
+                    dialog.append(host);
+                    const root = host.attachShadow({mode:'open'});
+                    root.innerHTML = `
+                      <style>
+                        header,footer{display:flex;align-items:center;justify-content:space-between}
+                        strong{font-size:16px;text-transform:capitalize}
+                        section{display:grid;grid-template-columns:repeat(7,1fr);margin:8px 0}
+                        span{text-align:center;font-size:12px;opacity:.7;padding:8px 0}
+                        button{color:inherit;background:transparent;border:0;border-radius:12px;min-width:0;height:40px;font:inherit;cursor:pointer}
+                        header button{width:40px}
+                        footer button{padding:0 12px;color:var(--primary-color,#1976d2)}
+                        button:disabled{opacity:.3;cursor:default}
+                        button:enabled:hover{background:#8882}
+                        button[aria-pressed=true],button[aria-pressed=true]:hover{background:var(--primary-color,#1976d2);color:var(--text-primary-color,white)}
+                      </style>
+                      <header><button aria-label="Mes anterior">◀</button><strong></strong><button aria-label="Mes siguiente">▶</button></header>
+                      <section></section>
+                      <footer><button>Cancelar</button><button>Hoy</button></footer>`;
+                    const [prev,next,cancel,now] = root.querySelectorAll('button');
+                    const grid = root.querySelector('section');
+                    const month = new Date(day);
+                    month.setDate(1);
+                    const select = start => {
+                      dialog.close();
+                      if (!graph.isConnected || start>today) return;
+                      const end = new Date(start);
+                      end.setDate(start.getDate()+1);
+                      const range = [+start,+end-1];
+                      graph.layout.xaxis.range = range;
+                      graph.emit('plotly_relayout',{'xaxis.range':range});
+                    };
+                    const draw = delta => {
+                      month.setMonth(month.getMonth()+delta);
+                      const y = month.getFullYear(), m = month.getMonth();
+                      root.querySelector('strong').textContent = month.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+                      next.disabled = new Date(y,m+1,1)>today;
+                      grid.replaceChildren();
+                      for (const label of ['L','M','X','J','V','S','D']) {
+                        const span = document.createElement('span');
+                        span.textContent = label;
+                        grid.append(span);
+                      }
+                      for (let n=1;n<=new Date(y,m+1,0).getDate();n++) {
+                        const value = new Date(y,m,n);
+                        const cell = document.createElement('button');
+                        if (n===1) cell.style.gridColumnStart = (month.getDay()+6)%7+1;
+                        cell.textContent = n;
+                        cell.setAttribute('aria-label',value.toLocaleDateString('es-ES',{dateStyle:'long'}));
+                        cell.setAttribute('aria-pressed',String(+value===+day));
+                        cell.disabled = value>today;
+                        cell.onclick = () => select(value);
+                        grid.append(cell);
+                      }
+                    };
+                    prev.onclick = () => draw(-1);
+                    next.onclick = () => draw(1);
+                    cancel.onclick = () => dialog.close();
+                    now.onclick = () => select(today);
+                    dialog.onclose = () => dialog.remove();
+                    draw(0);
+                    document.body.append(dialog);
+                    dialog.showModal();
+                    root.querySelector('[aria-pressed=true]')?.focus();
+                  };
+                  return [button('◀',-1),{label:date,method:'skip',on_click:pickDate},button('▶',1),button('Hoy',0)];
+                }
+          height: 430
+          dragmode: pan
+          hovermode: x unified
+          showlegend: true
+          legend:
+            orientation: h
+          xaxis:
+            tickformat: '%H:%M'
+          margin:
+            l: 85
+            r: 20
+            t: 98
+            b: 60
+          yaxis:
+            range:
+              - -0.5
+              - 9.5
+            tickvals:
+              - 0.5
+              - 2.5
+              - 4.5
+              - 6.5
+              - 8.5
+            ticktext:
+              - Salón
+              - Dormitorio
+              - Gonzalo
+              - Despacho
+              - Baño
+        grid_options:
+          columns: full
+      - type: custom:plotly-graph
+        title: Válvulas activas a la vez
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+          - entity: binary_sensor.salon_salon_valvula
+            internal: true
+            filters:
+              - store_var: salon
+          - entity: binary_sensor.dormitorio_habitacion_principal_valvula
+            internal: true
+            filters:
+              - store_var: dormitorio
+          - entity: binary_sensor.gonzalo_gonzalo_valvula
+            internal: true
+            filters:
+              - store_var: gonzalo
+          - entity: binary_sensor.despaho_despacho_valvula
+            internal: true
+            filters:
+              - store_var: despacho
+          - entity: binary_sensor.bano_pasillo_bano_pasillo_valvula
+            name: Válvulas activas
+            unit_of_measurement: válvulas
+            filters:
+              - fn: |-
+                  ({vars,xs,ys,get}) => {
+                    const series = [vars.salon,vars.dormitorio,vars.gonzalo,vars.despacho,{xs,ys}];
+                    const [from,to] = get('visible_range');
+                    const end = Math.min(to, Date.now());
+                    const changes = new Map([[from,[]],[end,[]]]);
+                    series.forEach((row,id) => {
+                      row.xs.forEach((x,i) => {
+                        const t = +x;
+                        if (t>end || !Number.isFinite(t)) return;
+                        if (!changes.has(t)) changes.set(t,[]);
+                        changes.get(t).push([id,row.ys[i]]);
+                      });
+                    });
+                    const status = Array(series.length).fill(null);
+                    const times = [], counts = [];
+                    const add = (t,n) => { times.push(new Date(t)); counts.push(n); };
+                    for (const t of [...changes.keys()].sort((a,b)=>a-b)) {
+                      for (const [id,value] of changes.get(t)) status[id] = value;
+                      if (t<from) continue;
+                      const count = status.every(v=>v==='on'||v==='off')
+                        ? status.filter(v=>v==='on').length : null;
+                      const prev = counts.at(-1);
+                      if (prev===count && t!==end) continue;
+                      if (count===null && prev!=null) add(t,prev);
+                      add(t,count);
+                    }
+                    return {xs:times,ys:counts,states:[],statistics:[]};
+                  }
+            line:
+              color: '#e58a35'
+              shape: hv
+              width: 3
+            connectgaps: false
+            hovertemplate: '%{x|%H:%M:%S} · Activas: %{y:.0f} de 5<extra></extra>'
+        layout:
+          updatemenus: *dias_clima
+          height: 330
+          showlegend: false
+          dragmode: pan
+          margin:
+            l: 38
+            r: 24
+            t: 98
+            b: 45
+          xaxis:
+            tickformat: '%H:%M'
+          yaxis:
+            range: [-0.25, 5.25]
+            tickmode: linear
+            tick0: 0
+            dtick: 1
+            fixedrange: true
+        grid_options:
+          columns: full
+      - type: history-graph
+        title: Estados de las válvulas - últimas 24 h
+        hours_to_show: 24
+        entities:
+          - entity: binary_sensor.salon_salon_valvula
+            name: Salón
+          - entity: binary_sensor.dormitorio_habitacion_principal_valvula
+            name: Dormitorio
+          - entity: binary_sensor.gonzalo_gonzalo_valvula
+            name: Gonzalo
+          - entity: binary_sensor.despaho_despacho_valvula
+            name: Despacho
+          - entity: binary_sensor.bano_pasillo_bano_pasillo_valvula
+            name: Baño pasillo
+        grid_options:
+          columns: full
+      - type: entities
+        title: Horas de actividad hoy
+        show_header_toggle: false
+        entities:
+          - entity: sensor.valvula_salon_horas_hoy
+            name: Salón
+          - entity: sensor.valvula_dormitorio_horas_hoy
+            name: Dormitorio
+          - entity: sensor.valvula_gonzalo_horas_hoy
+            name: Gonzalo
+          - entity: sensor.valvula_despacho_horas_hoy
+            name: Despacho
+          - entity: sensor.valvula_bano_pasillo_horas_hoy
+            name: Baño pasillo
+      - type: markdown
+        content: >-
+          **Actividad respecto al día transcurrido**
+
+
+          {% set horas = (now() - today_at('00:00')).total_seconds() / 3600
+          %}
+
+          - Salón: {{ (states('sensor.valvula_salon_horas_hoy')|float(0) /
+          horas * 100)|round(1) if horas > 0 and
+          is_number(states('sensor.valvula_salon_horas_hoy')) else '—' }} %
+
+          - Dormitorio: {{
+          (states('sensor.valvula_dormitorio_horas_hoy')|float(0) / horas *
+          100)|round(1) if horas > 0 and
+          is_number(states('sensor.valvula_dormitorio_horas_hoy')) else '—'
+          }} %
+
+          - Gonzalo: {{ (states('sensor.valvula_gonzalo_horas_hoy')|float(0)
+          / horas * 100)|round(1) if horas > 0 and
+          is_number(states('sensor.valvula_gonzalo_horas_hoy')) else '—' }}
+          %
+
+          - Despacho: {{
+          (states('sensor.valvula_despacho_horas_hoy')|float(0) / horas *
+          100)|round(1) if horas > 0 and
+          is_number(states('sensor.valvula_despacho_horas_hoy')) else '—' }}
+          %
+
+          - Baño pasillo: {{
+          (states('sensor.valvula_bano_pasillo_horas_hoy')|float(0) / horas
+          * 100)|round(1) if horas > 0 and
+          is_number(states('sensor.valvula_bano_pasillo_horas_hoy')) else
+          '—' }} %
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Histórico de temperaturas
+        icon: mdi:chart-line
+      - type: custom:plotly-graph
+        title: Temperatura por estancia
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+          - entity: sensor.salon_salon_temperatura
+            name: Salón
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#e58a35'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.dormitorio_habitacion_principal_temperatura
+            name: Dormitorio
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#3489cf'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.gonzalo_gonzalo_temperatura
+            name: Gonzalo
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#42a584'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.despaho_despacho_temperatura
+            name: Despacho
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#9568c9'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.casa_temperatura_bano_pasillo
+            name: Baño pasillo
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#ce647b'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.casa_temperatura_exterior
+            name: Exterior
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#888888'
+              shape: spline
+              width: 2
+              smoothing: 0.6
+            visible: legendonly
+        layout:
+          updatemenus: *dias_clima
+          height: 460
+          dragmode: pan
+          hovermode: x unified
+          showlegend: true
+          legend:
+            orientation: h
+          xaxis:
+            tickformat: '%H:%M'
+            rangeselector:
+              buttons:
+                - count: 1
+                  step: day
+                  label: 24h
+                - count: 7
+                  step: day
+                  label: 7d
+                - count: 1
+                  step: month
+                  label: Mes
+          yaxis:
+            title:
+              text: °C
+            tickformat: .1f
+            nticks: 8
+          margin:
+            l: 55
+            r: 20
+            t: 98
+            b: 60
+        grid_options:
+          columns: full
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Histórico de humedad
+        icon: mdi:water-percent
+      - type: custom:plotly-graph
+        title: Humedad por estancia
+        hours_to_show: current_day
+        refresh_interval: 60
+        entities:
+          - entity: sensor.salon_salon_humedad
+            name: Salón
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#e58a35'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.dormitorio_habitacion_principal_humedad
+            name: Dormitorio
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#3489cf'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.gonzalo_gonzalo_humedad
+            name: Gonzalo
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#42a584'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.despaho_despacho_humedad
+            name: Despacho
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#9568c9'
+              shape: spline
+              width: 2.5
+              smoothing: 0.6
+          - entity: sensor.casa_humedad_exterior
+            name: Exterior
+            filters:
+              - force_numeric
+              - resample:
+                  interval: 10m
+                  interpolate: true
+            line:
+              color: '#888888'
+              shape: spline
+              width: 2
+              smoothing: 0.6
+            visible: legendonly
+        layout:
+          updatemenus: *dias_clima
+          height: 440
+          dragmode: pan
+          hovermode: x unified
+          showlegend: true
+          legend:
+            orientation: h
+          xaxis:
+            tickformat: '%H:%M'
+            rangeselector:
+              buttons:
+                - count: 1
+                  step: day
+                  label: 24h
+                - count: 7
+                  step: day
+                  label: 7d
+                - count: 1
+                  step: month
+                  label: Mes
+          yaxis:
+            title:
+              text: '%'
+            tickformat: .1f
+            nticks: 8
+          margin:
+            l: 55
+            r: 20
+            t: 98
+            b: 60
+        grid_options:
+          columns: full
+  - type: grid
+    column_span: 2
+    cards:
+      - type: heading
+        heading: Análisis individual
+        icon: mdi:chart-timeline-variant
+      - type: custom:expander-card
+        title: Salón
+        expanded: false
+        grid_options:
+          columns: full
+        cards:
+          - type: custom:plotly-graph
+            hours_to_show: current_day
+            refresh_interval: 60
+            entities:
+              - entity: sensor.salon_salon_temperatura
+                name: Sensor independiente
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#e58a35'
+                  shape: spline
+                  width: 3
+                  smoothing: 0.6
+                unit_of_measurement: °C
+              - entity: climate.salon_salon
+                name: Termostato
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#9568c9'
+                  shape: spline
+                  width: 2
+                  smoothing: 0.6
+                attribute: current_temperature
+                unit_of_measurement: °C
+              - entity: climate.salon_salon
+                attribute: temperature
+                name: Consigna
+                unit_of_measurement: °C
+                line:
+                  color: '#888888'
+                  width: 2
+                  dash: dash
+                  shape: hv
+              - entity: sensor.salon_salon_humedad
+                name: Humedad
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#3489cf'
+                  shape: spline
+                  width: 2
+                  smoothing: 0.6
+                unit_of_measurement: '%'
+              - entity: binary_sensor.salon_salon_valvula
+                name: Válvula
+                unit_of_measurement: Estado
+                filters:
+                  - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+                line:
+                  color: '#42a584'
+                  shape: hv
+                  width: 1
+                fill: tozeroy
+                fillcolor: rgba(66,165,132,0.20)
+            layout:
+              updatemenus: *dias_clima
+              margin:
+                t: 98
+              height: 420
+              dragmode: pan
+              hovermode: x unified
+              showlegend: true
+              legend:
+                orientation: h
+              xaxis:
+                tickformat: '%H:%M'
+          - type: markdown
+            content: >-
+              {% set s = states('sensor.salon_salon_temperatura') %}
+
+              {% set t = state_attr('climate.salon_salon',
+              'current_temperature') %}
+
+              {% set m = states('sensor.desviacion_salon_media_24h') %}
+
+              {% set cobertura =
+              state_attr('sensor.desviacion_salon_media_24h',
+              'age_coverage_ratio') %}
+
+              | Sensor independiente | Termostato | Diferencia actual |
+              Media últimas 24 h |
+
+              | :---: | :---: | :---: | :---: |
+
+              | {{ '%.2f °C'|format(s|float) if is_number(s) else '—' }} |
+              {{ '%.2f °C'|format(t|float) if is_number(t) else '—' }} | {{
+              '%+.2f °C'|format(t|float - s|float) if is_number(t) and
+              is_number(s) else '—' }} | {{ '%+.2f °C'|format(m|float) if
+              is_number(m) else '—' }} |
+
+
+              {% if is_number(cobertura) and cobertura|float < 0.99 %}
+              *Histórico aún parcial ({{ (cobertura|float * 100)|round(0) }}
+              % de la ventana temporal).* {% elif not is_number(m) %}
+              *Recopilando datos para la media.* {% endif %}
+
+
+              Positivo = el termostato mide más que el sensor.
+      - type: custom:expander-card
+        title: Dormitorio
+        expanded: false
+        grid_options:
+          columns: full
+        cards:
+          - type: custom:plotly-graph
+            hours_to_show: current_day
+            refresh_interval: 60
+            entities:
+              - entity: sensor.dormitorio_habitacion_principal_temperatura
+                name: Sensor independiente
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#e58a35'
+                  shape: spline
+                  width: 3
+                  smoothing: 0.6
+                unit_of_measurement: °C
+              - entity: climate.dormitorio_habitacion_principal
+                name: Termostato
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#9568c9'
+                  shape: spline
+                  width: 2
+                  smoothing: 0.6
+                attribute: current_temperature
+                unit_of_measurement: °C
+              - entity: climate.dormitorio_habitacion_principal
+                attribute: temperature
+                name: Consigna
+                unit_of_measurement: °C
+                line:
+                  color: '#888888'
+                  width: 2
+                  dash: dash
+                  shape: hv
+              - entity: sensor.dormitorio_habitacion_principal_humedad
+                name: Humedad
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#3489cf'
+                  shape: spline
+                  width: 2
+                  smoothing: 0.6
+                unit_of_measurement: '%'
+              - entity: binary_sensor.dormitorio_habitacion_principal_valvula
+                name: Válvula
+                unit_of_measurement: Estado
+                filters:
+                  - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+                line:
+                  color: '#42a584'
+                  shape: hv
+                  width: 1
+                fill: tozeroy
+                fillcolor: rgba(66,165,132,0.20)
+            layout:
+              updatemenus: *dias_clima
+              margin:
+                t: 98
+              height: 420
+              dragmode: pan
+              hovermode: x unified
+              showlegend: true
+              legend:
+                orientation: h
+              xaxis:
+                tickformat: '%H:%M'
+          - type: markdown
+            content: >-
+              {% set s =
+              states('sensor.dormitorio_habitacion_principal_temperatura')
+              %}
+
+              {% set t =
+              state_attr('climate.dormitorio_habitacion_principal',
+              'current_temperature') %}
+
+              {% set m = states('sensor.desviacion_dormitorio_media_24h') %}
+
+              {% set cobertura =
+              state_attr('sensor.desviacion_dormitorio_media_24h',
+              'age_coverage_ratio') %}
+
+              | Sensor independiente | Termostato | Diferencia actual |
+              Media últimas 24 h |
+
+              | :---: | :---: | :---: | :---: |
+
+              | {{ '%.2f °C'|format(s|float) if is_number(s) else '—' }} |
+              {{ '%.2f °C'|format(t|float) if is_number(t) else '—' }} | {{
+              '%+.2f °C'|format(t|float - s|float) if is_number(t) and
+              is_number(s) else '—' }} | {{ '%+.2f °C'|format(m|float) if
+              is_number(m) else '—' }} |
+
+
+              {% if is_number(cobertura) and cobertura|float < 0.99 %}
+              *Histórico aún parcial ({{ (cobertura|float * 100)|round(0) }}
+              % de la ventana temporal).* {% elif not is_number(m) %}
+              *Recopilando datos para la media.* {% endif %}
+
+
+              Positivo = el termostato mide más que el sensor.
+      - type: custom:expander-card
+        title: Gonzalo
+        expanded: false
+        grid_options:
+          columns: full
+        cards:
+          - type: custom:plotly-graph
+            hours_to_show: current_day
+            refresh_interval: 60
+            entities:
+              - entity: sensor.gonzalo_gonzalo_temperatura
+                name: Sensor independiente
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#e58a35'
+                  shape: spline
+                  width: 3
+                  smoothing: 0.6
+                unit_of_measurement: °C
+              - entity: climate.gonzalo_gonzalo
+                name: Termostato
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#9568c9'
+                  shape: spline
+                  width: 2
+                  smoothing: 0.6
+                attribute: current_temperature
+                unit_of_measurement: °C
+              - entity: climate.gonzalo_gonzalo
+                attribute: temperature
+                name: Consigna
+                unit_of_measurement: °C
+                line:
+                  color: '#888888'
+                  width: 2
+                  dash: dash
+                  shape: hv
+              - entity: sensor.gonzalo_gonzalo_humedad
+                name: Humedad
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#3489cf'
+                  shape: spline
+                  width: 2
+                  smoothing: 0.6
+                unit_of_measurement: '%'
+              - entity: binary_sensor.gonzalo_gonzalo_valvula
+                name: Válvula
+                unit_of_measurement: Estado
+                filters:
+                  - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+                line:
+                  color: '#42a584'
+                  shape: hv
+                  width: 1
+                fill: tozeroy
+                fillcolor: rgba(66,165,132,0.20)
+            layout:
+              updatemenus: *dias_clima
+              margin:
+                t: 98
+              height: 420
+              dragmode: pan
+              hovermode: x unified
+              showlegend: true
+              legend:
+                orientation: h
+              xaxis:
+                tickformat: '%H:%M'
+          - type: markdown
+            content: >-
+              {% set s = states('sensor.gonzalo_gonzalo_temperatura') %}
+
+              {% set t = state_attr('climate.gonzalo_gonzalo',
+              'current_temperature') %}
+
+              {% set m = states('sensor.desviacion_gonzalo_media_24h') %}
+
+              {% set cobertura =
+              state_attr('sensor.desviacion_gonzalo_media_24h',
+              'age_coverage_ratio') %}
+
+              | Sensor independiente | Termostato | Diferencia actual |
+              Media últimas 24 h |
+
+              | :---: | :---: | :---: | :---: |
+
+              | {{ '%.2f °C'|format(s|float) if is_number(s) else '—' }} |
+              {{ '%.2f °C'|format(t|float) if is_number(t) else '—' }} | {{
+              '%+.2f °C'|format(t|float - s|float) if is_number(t) and
+              is_number(s) else '—' }} | {{ '%+.2f °C'|format(m|float) if
+              is_number(m) else '—' }} |
+
+
+              {% if is_number(cobertura) and cobertura|float < 0.99 %}
+              *Histórico aún parcial ({{ (cobertura|float * 100)|round(0) }}
+              % de la ventana temporal).* {% elif not is_number(m) %}
+              *Recopilando datos para la media.* {% endif %}
+
+
+              Positivo = el termostato mide más que el sensor.
+      - type: custom:expander-card
+        title: Despacho
+        expanded: false
+        grid_options:
+          columns: full
+        cards:
+          - type: custom:plotly-graph
+            hours_to_show: current_day
+            refresh_interval: 60
+            entities:
+              - entity: sensor.despaho_despacho_temperatura
+                name: Sensor independiente
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#e58a35'
+                  shape: spline
+                  width: 3
+                  smoothing: 0.6
+                unit_of_measurement: °C
+              - entity: climate.despaho_despacho
+                name: Termostato
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#9568c9'
+                  shape: spline
+                  width: 2
+                  smoothing: 0.6
+                attribute: current_temperature
+                unit_of_measurement: °C
+              - entity: climate.despaho_despacho
+                attribute: temperature
+                name: Consigna
+                unit_of_measurement: °C
+                line:
+                  color: '#888888'
+                  width: 2
+                  dash: dash
+                  shape: hv
+              - entity: sensor.despaho_despacho_humedad
+                name: Humedad
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#3489cf'
+                  shape: spline
+                  width: 2
+                  smoothing: 0.6
+                unit_of_measurement: '%'
+              - entity: binary_sensor.despaho_despacho_valvula
+                name: Válvula
+                unit_of_measurement: Estado
+                filters:
+                  - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+                line:
+                  color: '#42a584'
+                  shape: hv
+                  width: 1
+                fill: tozeroy
+                fillcolor: rgba(66,165,132,0.20)
+            layout:
+              updatemenus: *dias_clima
+              margin:
+                t: 98
+              height: 420
+              dragmode: pan
+              hovermode: x unified
+              showlegend: true
+              legend:
+                orientation: h
+              xaxis:
+                tickformat: '%H:%M'
+          - type: markdown
+            content: >-
+              {% set s = states('sensor.despaho_despacho_temperatura') %}
+
+              {% set t = state_attr('climate.despaho_despacho',
+              'current_temperature') %}
+
+              {% set m = states('sensor.desviacion_despacho_media_24h') %}
+
+              {% set cobertura =
+              state_attr('sensor.desviacion_despacho_media_24h',
+              'age_coverage_ratio') %}
+
+              | Sensor independiente | Termostato | Diferencia actual |
+              Media últimas 24 h |
+
+              | :---: | :---: | :---: | :---: |
+
+              | {{ '%.2f °C'|format(s|float) if is_number(s) else '—' }} |
+              {{ '%.2f °C'|format(t|float) if is_number(t) else '—' }} | {{
+              '%+.2f °C'|format(t|float - s|float) if is_number(t) and
+              is_number(s) else '—' }} | {{ '%+.2f °C'|format(m|float) if
+              is_number(m) else '—' }} |
+
+
+              {% if is_number(cobertura) and cobertura|float < 0.99 %}
+              *Histórico aún parcial ({{ (cobertura|float * 100)|round(0) }}
+              % de la ventana temporal).* {% elif not is_number(m) %}
+              *Recopilando datos para la media.* {% endif %}
+
+
+              Positivo = el termostato mide más que el sensor.
+      - type: custom:expander-card
+        title: Baño pasillo
+        expanded: false
+        grid_options:
+          columns: full
+        cards:
+          - type: custom:plotly-graph
+            hours_to_show: current_day
+            refresh_interval: 60
+            entities:
+              - entity: sensor.casa_temperatura_bano_pasillo
+                name: Termostato
+                filters:
+                  - force_numeric
+                  - resample:
+                      interval: 10m
+                      interpolate: true
+                line:
+                  color: '#e58a35'
+                  shape: spline
+                  width: 3
+                  smoothing: 0.6
+                unit_of_measurement: °C
+              - entity: climate.bano_pasillo_bano_pasillo
+                attribute: temperature
+                name: Consigna
+                unit_of_measurement: °C
+                line:
+                  color: '#888888'
+                  width: 2
+                  dash: dash
+                  shape: hv
+              - entity: binary_sensor.bano_pasillo_bano_pasillo_valvula
+                name: Válvula
+                unit_of_measurement: Estado
+                filters:
+                  - map_y: 'y === "on" ? 1 : y === "off" ? 0 : null'
+                line:
+                  color: '#42a584'
+                  shape: hv
+                  width: 1
+                fill: tozeroy
+                fillcolor: rgba(66,165,132,0.20)
+            layout:
+              updatemenus: *dias_clima
+              margin:
+                t: 98
+              height: 420
+              dragmode: pan
+              hovermode: x unified
+              showlegend: true
+              legend:
+                orientation: h
+              xaxis:
+                tickformat: '%H:%M'
+          - type: markdown
+            content: >-
+              Temperatura medida por el propio termostato. No hay sensor
+              independiente para calcular la desviación.

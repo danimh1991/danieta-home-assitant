@@ -1,0 +1,15 @@
+{
+  "domain": "programador",
+  "name": "Programador de Automatizaciones",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [
+    "websocket_api"
+  ],
+  "iot_class": "local_push",
+  "requirements": [],
+  "version": "1.4.1",
+  "after_dependencies": [
+    "danieta_config"
+  ]
+}

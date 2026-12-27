@@ -1,0 +1,352 @@
+# Scripts nativos compartidos por dashboard y widgets. No almacenar códigos IR aquí.
+script:
+  danieta_multimedia_tv_power:
+    alias: Multimedia · Encendido TV
+    description: Mando multimedia del salón — television_lg/power
+    icon: mdi:power
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: television_lg
+        command: power
+  danieta_multimedia_tv_source:
+    alias: Multimedia · Entrada TV
+    description: Mando multimedia del salón — LG webOS selector de entradas (compatible
+      según firmware)
+    icon: mdi:video-input-hdmi
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.command
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        command: com.webos.surfacemanager/showInputPicker
+  danieta_multimedia_bar_power:
+    alias: Multimedia · Encendido barra
+    description: Mando multimedia del salón — barra_sonido/power
+    icon: mdi:power
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: barra_sonido
+        command: power
+  danieta_multimedia_bar_source:
+    alias: Multimedia · Entrada barra
+    description: Mando multimedia del salón — barra_sonido/source
+    icon: mdi:audio-input-stereo-minijack
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: barra_sonido
+        command: source
+  danieta_multimedia_tv_channel_up:
+    alias: Multimedia · Canal +
+    description: Mando multimedia del salón — LG webOS CHANNELUP
+    icon: mdi:chevron-double-up
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: CHANNELUP
+  danieta_multimedia_tv_up:
+    alias: Multimedia · Arriba TV
+    description: Mando multimedia del salón — LG webOS UP
+    icon: mdi:chevron-up
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: UP
+  danieta_multimedia_bar_volume_up:
+    alias: Multimedia · Volumen +
+    description: Mando multimedia del salón — barra_sonido/volumen_subir
+    icon: mdi:volume-plus
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: barra_sonido
+        command: volumen_subir
+  danieta_multimedia_tv_left:
+    alias: Multimedia · Izquierda TV
+    description: Mando multimedia del salón — LG webOS LEFT
+    icon: mdi:chevron-left
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: LEFT
+  danieta_multimedia_tv_ok:
+    alias: Multimedia · OK TV
+    description: Mando multimedia del salón — LG webOS ENTER
+    icon: mdi:check-circle-outline
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: ENTER
+  danieta_multimedia_tv_right:
+    alias: Multimedia · Derecha TV
+    description: Mando multimedia del salón — LG webOS RIGHT
+    icon: mdi:chevron-right
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: RIGHT
+  danieta_multimedia_tv_channel_down:
+    alias: Multimedia · Canal −
+    description: Mando multimedia del salón — LG webOS CHANNELDOWN
+    icon: mdi:chevron-double-down
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: CHANNELDOWN
+  danieta_multimedia_tv_down:
+    alias: Multimedia · Abajo TV
+    description: Mando multimedia del salón — LG webOS DOWN
+    icon: mdi:chevron-down
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: DOWN
+  danieta_multimedia_bar_volume_down:
+    alias: Multimedia · Volumen −
+    description: Mando multimedia del salón — barra_sonido/volumen_bajar
+    icon: mdi:volume-minus
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: barra_sonido
+        command: volumen_bajar
+  danieta_multimedia_tv_back:
+    alias: Multimedia · Atrás TV
+    description: Mando multimedia del salón — LG webOS BACK
+    icon: mdi:arrow-u-left-top
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: BACK
+  danieta_multimedia_tv_home:
+    alias: Multimedia · Inicio TV
+    description: Mando multimedia del salón — LG webOS HOME
+    icon: mdi:home
+    mode: queued
+    max: 20
+    sequence:
+    - action: webostv.button
+      data:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+        button: HOME
+  danieta_multimedia_bar_mute:
+    alias: Multimedia · Silenciar
+    description: Mando multimedia del salón — barra_sonido/mute
+    icon: mdi:volume-off
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: barra_sonido
+        command: mute
+  danieta_multimedia_tv_netflix:
+    alias: Multimedia · Netflix
+    description: Mando multimedia del salón — LG webOS app Netflix
+    icon: mdi:netflix
+    mode: queued
+    max: 20
+    sequence:
+    - if:
+      - condition: template
+        value_template: '{{ ''Netflix'' not in (state_attr(''media_player.salon_lg_webos_tv_nano81a6a'',
+          ''source_list'') or []) }}'
+      then:
+      - stop: Netflix no está disponible en la lista de fuentes de la televisión.
+        error: true
+    - action: media_player.select_source
+      target:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+      data:
+        source: Netflix
+  danieta_multimedia_tv_disney:
+    alias: Multimedia · Disney+
+    description: Mando multimedia del salón — LG webOS app Disney+
+    icon: mdi:movie-open-outline
+    mode: queued
+    max: 20
+    sequence:
+    - if:
+      - condition: template
+        value_template: '{{ ''Disney+'' not in (state_attr(''media_player.salon_lg_webos_tv_nano81a6a'',
+          ''source_list'') or []) }}'
+      then:
+      - stop: Disney+ no está disponible en la lista de fuentes de la televisión.
+        error: true
+    - action: media_player.select_source
+      target:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+      data:
+        source: Disney+
+  danieta_multimedia_tv_prime:
+    alias: Multimedia · Prime Video
+    description: Mando multimedia del salón — LG webOS app Prime Video
+    icon: mdi:play-box-outline
+    mode: queued
+    max: 20
+    sequence:
+    - if:
+      - condition: template
+        value_template: '{{ ''Prime Video'' not in (state_attr(''media_player.salon_lg_webos_tv_nano81a6a'',
+          ''source_list'') or []) }}'
+      then:
+      - stop: Prime Video no está disponible en la lista de fuentes de la televisión.
+        error: true
+    - action: media_player.select_source
+      target:
+        entity_id: media_player.salon_lg_webos_tv_nano81a6a
+      data:
+        source: Prime Video
+  danieta_multimedia_box_power:
+    alias: Multimedia · Encendido Android
+    description: Mando multimedia del salón — android_tv/encendido
+    icon: mdi:power
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: android_tv
+        command: encendido
+  danieta_multimedia_box_up:
+    alias: Multimedia · Arriba Android
+    description: Mando multimedia del salón — android_tv/arriba
+    icon: mdi:chevron-up
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: android_tv
+        command: arriba
+  danieta_multimedia_box_home:
+    alias: Multimedia · Inicio Android
+    description: Mando multimedia del salón — android_tv/home
+    icon: mdi:home
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: android_tv
+        command: home
+  danieta_multimedia_box_left:
+    alias: Multimedia · Izquierda Android
+    description: Mando multimedia del salón — android_tv/izquierda
+    icon: mdi:chevron-left
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: android_tv
+        command: izquierda
+  danieta_multimedia_box_ok:
+    alias: Multimedia · OK Android
+    description: Mando multimedia del salón — android_tv/ok
+    icon: mdi:check-circle-outline
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: android_tv
+        command: ok
+  danieta_multimedia_box_right:
+    alias: Multimedia · Derecha Android
+    description: Mando multimedia del salón — android_tv/derecha
+    icon: mdi:chevron-right
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: android_tv
+        command: derecha
+  danieta_multimedia_box_exit:
+    alias: Multimedia · Salir Android
+    description: Mando multimedia del salón — android_tv/exit
+    icon: mdi:arrow-u-left-top
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: android_tv
+        command: exit
+  danieta_multimedia_box_down:
+    alias: Multimedia · Abajo Android
+    description: Mando multimedia del salón — android_tv/abajo
+    icon: mdi:chevron-down
+    mode: queued
+    max: 20
+    sequence:
+    - action: remote.send_command
+      target:
+        entity_id: remote.salon_irdevice
+      data:
+        device: android_tv
+        command: abajo

@@ -1,0 +1,99 @@
+type: vertical-stack
+grid_options:
+  columns: full
+cards:
+  - type: markdown
+    content: |-
+      {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+      {% set modo = states('input_select.modo_climatizacion') %}
+      {% if not is_state('input_boolean.suelo_config_inicializada', 'on') %}
+      **Configuración pendiente de inicializar.** No se enviarán órdenes.
+      {% elif modo not in ['Invierno','Verano'] %}
+      **Modo no disponible.** Control general bloqueado.
+      {% else %}
+      <ha-icon icon="{{ 'mdi:fire' if modo == 'Invierno' else 'mdi:snowflake' }}"></ha-icon> **{{ modo }}** · {{ (suelo_incluidos() | from_json) | count }} incluidos · {{ (suelo_disponibles() | from_json) | count }} disponibles
+      {% endif %}
+
+      [Configurar climatización](/programador-automatizaciones/climatizacion)
+  - type: conditional
+    conditions:
+      - condition: state
+        entity_id: input_boolean.suelo_config_inicializada
+        state: 'on'
+      - condition: state
+        entity_id: input_select.modo_climatizacion
+        state: Invierno
+    card:
+      type: horizontal-stack
+      cards:
+        - type: tile
+          entity: input_number.suelo_calefaccion_on
+          name: Encender
+          icon: mdi:fire
+          color: orange
+          tap_action:
+            action: perform-action
+            perform_action: script.encender_calefaccion
+          icon_tap_action:
+            action: perform-action
+            perform_action: script.encender_calefaccion
+          hold_action:
+            action: none
+          icon_hold_action:
+            action: none
+        - type: tile
+          entity: input_number.suelo_calefaccion_off
+          name: Apagar
+          icon: mdi:fire-off
+          color: grey
+          tap_action:
+            action: perform-action
+            perform_action: script.apagar_calefaccion
+          icon_tap_action:
+            action: perform-action
+            perform_action: script.apagar_calefaccion
+          hold_action:
+            action: none
+          icon_hold_action:
+            action: none
+  - type: conditional
+    conditions:
+      - condition: state
+        entity_id: input_boolean.suelo_config_inicializada
+        state: 'on'
+      - condition: state
+        entity_id: input_select.modo_climatizacion
+        state: Verano
+    card:
+      type: horizontal-stack
+      cards:
+        - type: tile
+          entity: input_number.suelo_refrigeracion_on
+          name: Encender
+          icon: mdi:snowflake
+          color: blue
+          tap_action:
+            action: perform-action
+            perform_action: script.encender_refrigeracion
+          icon_tap_action:
+            action: perform-action
+            perform_action: script.encender_refrigeracion
+          hold_action:
+            action: none
+          icon_hold_action:
+            action: none
+        - type: tile
+          entity: input_number.suelo_refrigeracion_off
+          name: Apagar
+          icon: mdi:snowflake-off
+          color: grey
+          tap_action:
+            action: perform-action
+            perform_action: script.apagar_refrigeracion
+          icon_tap_action:
+            action: perform-action
+            perform_action: script.apagar_refrigeracion
+          hold_action:
+            action: none
+          icon_hold_action:
+            action: none

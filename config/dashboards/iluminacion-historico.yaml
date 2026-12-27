@@ -1,0 +1,13 @@
+title: Histórico iluminación
+path: iluminacion-historico
+icon: mdi:chart-timeline-variant
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    column_span: 3
+    cards:
+      - type: custom:danieta-light-history-card
+        entity: sensor.casa_luces_encendidas
+        grid_options:
+          columns: full

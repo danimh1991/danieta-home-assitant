@@ -1,0 +1,32 @@
+{# Catálogo compartido por scripts, sensores y dashboards. #}
+{% macro suelo_fijos() -%}
+  {{ {"climate.salon_salon": "input_boolean.suelo_incluir_salon", "climate.dormitorio_habitacion_principal": "input_boolean.suelo_incluir_dormitorio", "climate.despaho_despacho": "input_boolean.suelo_incluir_despacho", "climate.gonzalo_gonzalo": "input_boolean.suelo_incluir_gonzalo", "climate.bano_pasillo_bano_pasillo": "input_boolean.suelo_incluir_bano_pasillo"} | to_json }}
+{%- endmacro %}
+
+{% macro suelo_catalogo() -%}
+  {% set fijos = suelo_fijos() | from_json %}
+  {% set extra = label_entities('Suelo radiante') | select('match', '^climate[.]') | reject('eq', 'climate.salon_aire_salon') | list %}
+  {{ ((fijos.keys() | list) + extra) | unique | list | to_json }}
+{%- endmacro %}
+
+{% macro suelo_incluidos() -%}
+  {% set fijos = suelo_fijos() | from_json %}
+  {% set excluidos = label_entities('Excluir climatización general') %}
+  {% set ns = namespace(ids=[]) %}
+  {% for eid in suelo_catalogo() | from_json %}
+    {% if eid in fijos %}
+      {% if is_state(fijos[eid], 'on') %}{% set ns.ids = ns.ids + [eid] %}{% endif %}
+    {% elif eid not in excluidos %}
+      {% set ns.ids = ns.ids + [eid] %}
+    {% endif %}
+  {% endfor %}
+  {{ ns.ids | to_json }}
+{%- endmacro %}
+
+{% macro suelo_disponibles() -%}
+  {% set ns = namespace(ids=[]) %}
+  {% for eid in suelo_incluidos() | from_json %}
+    {% if states(eid) not in ['unknown', 'unavailable'] %}{% set ns.ids = ns.ids + [eid] %}{% endif %}
+  {% endfor %}
+  {{ ns.ids | to_json }}
+{%- endmacro %}

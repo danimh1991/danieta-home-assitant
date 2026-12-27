@@ -1,0 +1,398 @@
+# ==========================================
+# DASHBOARD MI CASA
+# Sensores personalizados
+# ==========================================
+
+template:
+  - sensor:
+
+      # ILUMINACION
+
+      - name: "Casa luces encendidas"
+        unique_id: casa_luces_encendidas
+        icon: mdi:lightbulb-on
+        state: >
+          {{ expand(label_entities('iluminacion'))
+             | selectattr('entity_id', 'match', '^(light|switch)[.]')
+             | selectattr('state', 'eq', 'on')
+             | list | count }}
+        attributes:
+          sin_confirmar: >
+            {% set ids = label_entities('iluminacion') | select('match', '^(light|switch)[.]') | list %}
+            {{ ids | count - (expand(ids) | selectattr('state','in',['on','off']) | list | count) }}
+          luces: >
+            {%- set ns = namespace(items=[]) -%}
+            {%- for e in label_entities('iluminacion') | select('match', '^(light|switch)[.]') -%}
+              {%- set ns.items = ns.items + [dict(entity_id=e,
+                  nombre=state_attr(e,'friendly_name') or e, estancia=area_name(e) or 'Sin estancia')] -%}
+            {%- endfor -%}
+            {{ ns.items }}
+
+      - name: "Casa total luces"
+        unique_id: casa_total_luces
+        icon: mdi:lightbulb-group
+        state: >
+          {{ label_entities('iluminacion') | select('match','^(light|switch)[.]') | list | count }}
+
+      # CLIMATIZACION
+
+      - name: "Casa temperatura media"
+        unique_id: casa_temperatura_media
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        availability: >
+          {{ expand([
+            'sensor.salon_salon_temperatura',
+            'sensor.dormitorio_habitacion_principal_temperatura',
+            'sensor.gonzalo_gonzalo_temperatura',
+            'sensor.despaho_despacho_temperatura'
+          ]) | map(attribute='state')
+             | select('is_number') | list | count > 0 }}
+        state: >
+          {% set valores = expand([
+            'sensor.salon_salon_temperatura',
+            'sensor.dormitorio_habitacion_principal_temperatura',
+            'sensor.gonzalo_gonzalo_temperatura',
+            'sensor.despaho_despacho_temperatura'
+          ]) | map(attribute='state')
+             | select('is_number')
+             | map('float') | list %}
+          {{ (valores | average) | round(2)
+             if valores else none }}
+
+      - name: "Casa temperatura bano pasillo"
+        unique_id: casa_temperatura_bano_pasillo
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        availability: >
+          {{ is_number(state_attr(
+            'climate.bano_pasillo_bano_pasillo',
+            'current_temperature')) }}
+        state: >
+          {{ state_attr(
+            'climate.bano_pasillo_bano_pasillo',
+            'current_temperature') }}
+
+      - name: "Casa valvulas activas"
+        unique_id: casa_valvulas_activas
+        icon: mdi:valve
+        state: >
+          {{ expand([
+            'binary_sensor.salon_salon_valvula',
+            'binary_sensor.dormitorio_habitacion_principal_valvula',
+            'binary_sensor.gonzalo_gonzalo_valvula',
+            'binary_sensor.despaho_despacho_valvula',
+            'binary_sensor.bano_pasillo_bano_pasillo_valvula'
+          ]) | selectattr('state', 'eq', 'on')
+             | list | count }}
+
+      # METEOROLOGIA
+
+      - name: "Casa temperatura exterior"
+        unique_id: casa_temperatura_exterior
+        device_class: temperature
+        state_class: measurement
+        unit_of_measurement: "°C"
+        availability: >
+          {{ is_number(state_attr(
+            'weather.infraestructura_met_no_40_498105953037395_3_612719711362047',
+            'temperature')) }}
+        state: >
+          {{ state_attr(
+            'weather.infraestructura_met_no_40_498105953037395_3_612719711362047',
+            'temperature') }}
+
+      - name: "Casa humedad exterior"
+        unique_id: casa_humedad_exterior
+        device_class: humidity
+        state_class: measurement
+        unit_of_measurement: "%"
+        availability: >
+          {{ is_number(state_attr(
+            'weather.infraestructura_met_no_40_498105953037395_3_612719711362047',
+            'humidity')) }}
+        state: >
+          {{ state_attr(
+            'weather.infraestructura_met_no_40_498105953037395_3_612719711362047',
+            'humidity') }}
+
+      - name: "Casa velocidad viento"
+        unique_id: casa_velocidad_viento
+        device_class: wind_speed
+        state_class: measurement
+        unit_of_measurement: "km/h"
+        availability: >
+          {{ is_number(state_attr(
+            'weather.infraestructura_met_no_40_498105953037395_3_612719711362047',
+            'wind_speed')) }}
+        state: >
+          {{ state_attr(
+            'weather.infraestructura_met_no_40_498105953037395_3_612719711362047',
+            'wind_speed') }}
+
+      - name: "Casa azimut solar"
+        unique_id: casa_azimut_solar
+        icon: mdi:compass
+        unit_of_measurement: "°"
+        availability: >
+          {{ is_number(state_attr('sun.sun', 'azimuth')) }}
+        state: >
+          {{ state_attr('sun.sun', 'azimuth') | float(0) | round(1) }}
+
+      - name: "Casa elevacion solar"
+        unique_id: casa_elevacion_solar
+        icon: mdi:sun-angle
+        unit_of_measurement: "°"
+        availability: >
+          {{ is_number(state_attr('sun.sun', 'elevation')) }}
+        state: >
+          {{ state_attr('sun.sun', 'elevation') | float(0) | round(1) }}
+
+      # CONSUMO ELECTRICO
+
+      - name: "Casa potencia monitorizada"
+        unique_id: casa_potencia_monitorizada
+        device_class: power
+        state_class: measurement
+        unit_of_measurement: "W"
+        availability: >
+          {% set sensores = states.sensor
+             | selectattr('attributes.device_class', 'defined')
+             | selectattr('attributes.device_class', 'eq', 'power')
+             | rejectattr('entity_id', 'eq',
+                 'sensor.casa_potencia_monitorizada')
+             | list %}
+          {{ sensores | count > 0
+             and (sensores | map(attribute='state')
+             | select('is_number') | list | count)
+             == (sensores | count) }}
+        state: >
+          {{ states.sensor
+             | selectattr('attributes.device_class', 'defined')
+             | selectattr('attributes.device_class', 'eq', 'power')
+             | selectattr('attributes.unit_of_measurement', 'defined')
+             | selectattr('attributes.unit_of_measurement', 'eq', 'W')
+             | rejectattr('entity_id', 'eq',
+                 'sensor.casa_potencia_monitorizada')
+             | map(attribute='state')
+             | select('is_number')
+             | map('float') | sum | round(2) }}
+
+      - name: "Casa coste electricidad hoy"
+        unique_id: casa_coste_electricidad_hoy
+        unit_of_measurement: "€"
+        icon: mdi:currency-eur
+        availability: >
+          {{ is_number(states('sensor.casa_consumo_diario'))
+             and is_number(states('input_number.precio_electricidad')) }}
+        state: >
+          {{ (states('sensor.casa_consumo_diario') | float(0)
+             * states('input_number.precio_electricidad')
+             | float(0)) | round(4) }}
+
+      - name: "Casa coste electricidad mes"
+        unique_id: casa_coste_electricidad_mes
+        unit_of_measurement: "€"
+        icon: mdi:currency-eur
+        availability: >
+          {{ is_number(states('sensor.casa_consumo_mensual'))
+             and is_number(states('input_number.precio_electricidad')) }}
+        state: >
+          {{ (states('sensor.casa_consumo_mensual') | float(0)
+             * states('input_number.precio_electricidad')
+             | float(0)) | round(4) }}
+
+      - name: "Casa coste electricidad ano"
+        unique_id: casa_coste_electricidad_ano
+        unit_of_measurement: "€"
+        icon: mdi:currency-eur
+        availability: >
+          {{ is_number(states('sensor.casa_consumo_anual'))
+             and is_number(states('input_number.precio_electricidad')) }}
+        state: >
+          {{ (states('sensor.casa_consumo_anual') | float(0)
+             * states('input_number.precio_electricidad')
+             | float(0)) | round(4) }}
+
+      # MANTENIMIENTO
+
+      - name: "Casa baterias bajas"
+        unique_id: casa_baterias_bajas
+        icon: mdi:battery-alert
+        state: >
+          {% set ns = namespace(total=0) %}
+          {% for s in states.sensor
+             | selectattr('attributes.device_class', 'defined')
+             | selectattr('attributes.device_class', 'eq', 'battery') %}
+            {% if is_number(s.state) and s.state | float < 20 %}
+              {% set ns.total = ns.total + 1 %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.total }}
+
+  # Totales de energia por periodo
+
+  - sensor:
+      - name: "Casa consumo diario"
+        unique_id: casa_consumo_diario
+        device_class: energy
+        unit_of_measurement: "kWh"
+        availability: >
+          {{ is_number(states('sensor.lampara_consumo_diario'))
+             and is_number(states('sensor.lamparita_consumo_diario'))
+             and is_number(states('sensor.espejo_consumo_diario')) }}
+        state: >
+          {{ (states('sensor.lampara_consumo_diario') | float(0)
+             + states('sensor.lamparita_consumo_diario') | float(0)
+             + states('sensor.espejo_consumo_diario') | float(0))
+             | round(4) }}
+
+      - name: "Casa consumo mensual"
+        unique_id: casa_consumo_mensual
+        device_class: energy
+        unit_of_measurement: "kWh"
+        availability: >
+          {{ is_number(states('sensor.lampara_consumo_mensual'))
+             and is_number(states('sensor.lamparita_consumo_mensual'))
+             and is_number(states('sensor.espejo_consumo_mensual')) }}
+        state: >
+          {{ (states('sensor.lampara_consumo_mensual') | float(0)
+             + states('sensor.lamparita_consumo_mensual') | float(0)
+             + states('sensor.espejo_consumo_mensual') | float(0))
+             | round(4) }}
+
+      - name: "Casa consumo anual"
+        unique_id: casa_consumo_anual
+        device_class: energy
+        unit_of_measurement: "kWh"
+        availability: >
+          {{ is_number(states('sensor.lampara_consumo_anual'))
+             and is_number(states('sensor.lamparita_consumo_anual'))
+             and is_number(states('sensor.espejo_consumo_anual')) }}
+        state: >
+          {{ (states('sensor.lampara_consumo_anual') | float(0)
+             + states('sensor.lamparita_consumo_anual') | float(0)
+             + states('sensor.espejo_consumo_anual') | float(0))
+             | round(4) }}
+
+# ==========================================
+# CONTADORES DE ENERGIA
+# ==========================================
+
+utility_meter:
+  lampara_consumo_diario:
+    source: sensor.salon_lampara_energia_total
+    cycle: daily
+
+  lampara_consumo_mensual:
+    source: sensor.salon_lampara_energia_total
+    cycle: monthly
+
+  lampara_consumo_anual:
+    source: sensor.salon_lampara_energia_total
+    cycle: yearly
+
+  lamparita_consumo_diario:
+    source: sensor.salon_lamparita_energia_total
+    cycle: daily
+
+  lamparita_consumo_mensual:
+    source: sensor.salon_lamparita_energia_total
+    cycle: monthly
+
+  lamparita_consumo_anual:
+    source: sensor.salon_lamparita_energia_total
+    cycle: yearly
+
+  espejo_consumo_diario:
+    source: sensor.bano_habitacion_espejo_bano_energia_total
+    cycle: daily
+
+  espejo_consumo_mensual:
+    source: sensor.bano_habitacion_espejo_bano_energia_total
+    cycle: monthly
+
+  espejo_consumo_anual:
+    source: sensor.bano_habitacion_espejo_bano_energia_total
+    cycle: yearly
+
+# ==========================================
+# TIEMPO DIARIO DE ACTIVACION DE VALVULAS
+# ==========================================
+
+sensor:
+  - platform: history_stats
+    name: "Valvula salon horas hoy"
+    unique_id: valvula_salon_horas_hoy
+    entity_id: binary_sensor.salon_salon_valvula
+    state: "on"
+    type: time
+    start: "{{ today_at('00:00') }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "Valvula dormitorio horas hoy"
+    unique_id: valvula_dormitorio_horas_hoy
+    entity_id: binary_sensor.dormitorio_habitacion_principal_valvula
+    state: "on"
+    type: time
+    start: "{{ today_at('00:00') }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "Valvula gonzalo horas hoy"
+    unique_id: valvula_gonzalo_horas_hoy
+    entity_id: binary_sensor.gonzalo_gonzalo_valvula
+    state: "on"
+    type: time
+    start: "{{ today_at('00:00') }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "Valvula despacho horas hoy"
+    unique_id: valvula_despacho_horas_hoy
+    entity_id: binary_sensor.despaho_despacho_valvula
+    state: "on"
+    type: time
+    start: "{{ today_at('00:00') }}"
+    end: "{{ now() }}"
+
+  - platform: history_stats
+    name: "Valvula bano pasillo horas hoy"
+    unique_id: valvula_bano_pasillo_horas_hoy
+    entity_id: binary_sensor.bano_pasillo_bano_pasillo_valvula
+    state: "on"
+    type: time
+    start: "{{ today_at('00:00') }}"
+    end: "{{ now() }}"
+
+# ==========================================
+# ACCIONES GENERALES DE ILUMINACION
+# ==========================================
+
+script:
+  casa_apagar_todas_las_luces:
+    alias: "Casa - Apagar todas las luces"
+    icon: mdi:lightbulb-off
+    mode: single
+    sequence:
+      - condition: template
+        value_template: >
+          {{ label_entities('iluminacion') | count > 0 }}
+      - action: homeassistant.turn_off
+        target:
+          label_id: iluminacion
+
+  casa_encender_todas_las_luces:
+    alias: "Casa - Encender todas las luces"
+    icon: mdi:lightbulb-on
+    mode: single
+    sequence:
+      - condition: template
+        value_template: >
+          {{ label_entities('iluminacion') | count > 0 }}
+      - action: homeassistant.turn_on
+        target:
+          label_id: iluminacion

@@ -1,0 +1,10 @@
+run:
+  name: Ejecutar programación
+  description: Ejecuta una secuencia del Programador bajo demanda, aunque no tenga horario activo.
+  fields:
+    automation_id:
+      name: Identificador de automatización
+      description: Identificador que aparece en la tarjeta del Programador.
+      required: true
+      selector:
+        text:

@@ -1,0 +1,142 @@
+title: Programador de Automatizaciones
+views:
+  - title: Automatizaciones
+    path: automatizaciones
+    icon: mdi:calendar-clock
+    type: panel
+    cards:
+      - type: custom:programador-card-v2
+  - title: Climatización
+    path: climatizacion
+    icon: mdi:sun-snowflake
+    type: sections
+    max_columns: 2
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: Modo general
+            icon: mdi:sun-snowflake
+          - type: tile
+            entity: input_select.modo_climatizacion
+            name: Estación activa
+            icon: mdi:sun-snowflake
+            tap_action:
+              action: none
+            icon_tap_action:
+              action: none
+            grid_options:
+              columns: full
+          - type: horizontal-stack
+            cards:
+              - type: button
+                name: Invierno
+                icon: mdi:fire
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.modo_climatizacion
+                  data:
+                    option: Invierno
+                  confirmation:
+                    text: ¿Confirmas el modo Invierno? Comprueba que el suministro de agua y el cableado NO/NC corresponden a esta estación. Este cambio no envía consignas.
+              - type: button
+                name: Verano
+                icon: mdi:snowflake
+                show_state: false
+                tap_action:
+                  action: perform-action
+                  perform_action: input_select.select_option
+                  target:
+                    entity_id: input_select.modo_climatizacion
+                  data:
+                    option: Verano
+                  confirmation:
+                    text: ¿Confirmas el modo Verano? Comprueba que el suministro de agua y el cableado NO/NC corresponden a esta estación. Este cambio no envía consignas.
+            grid_options:
+              columns: full
+          - type: markdown
+            content: '**El selector no cambia el cableado ni las consignas.** Confirma que el modo físico y el suministro de agua de la comunidad coinciden con la estación.'
+          - !include climatizacion-control.yaml
+      - type: grid
+        cards:
+          - type: heading
+            heading: Consignas generales
+            icon: mdi:tune-variant
+          - type: entities
+            title: Calefacción · Invierno
+            show_header_toggle: false
+            entities:
+              - entity: input_number.suelo_calefaccion_on
+                name: Encendido
+              - entity: input_number.suelo_calefaccion_off
+                name: Apagado
+            grid_options:
+              columns: full
+          - type: entities
+            title: Refrigeración · Verano
+            show_header_toggle: false
+            entities:
+              - entity: input_number.suelo_refrigeracion_on
+                name: Encendido
+              - entity: input_number.suelo_refrigeracion_off
+                name: Apagado
+            grid_options:
+              columns: full
+          - type: markdown
+            content: Los valores se guardan automáticamente. Se aplican al ejecutar los scripts, no al editarlos. En invierno, encendido debe ser mayor que apagado; en verano, menor.
+      - type: grid
+        cards:
+          - type: heading
+            heading: Termostatos incluidos
+            icon: mdi:thermostat
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: input_boolean.suelo_incluir_salon
+                name: Salón
+              - entity: input_boolean.suelo_incluir_dormitorio
+                name: Dormitorio principal
+              - entity: input_boolean.suelo_incluir_despacho
+                name: Despacho
+              - entity: input_boolean.suelo_incluir_gonzalo
+                name: Gonzalo
+              - entity: input_boolean.suelo_incluir_bano_pasillo
+                name: Baño pasillo
+            grid_options:
+              columns: full
+          - type: markdown
+            content: |-
+              {% from 'suelo_control.jinja' import suelo_catalogo, suelo_incluidos, suelo_disponibles %}
+              {% set fijos = (suelo_catalogo() | from_json) %}
+              {% set incluidos = suelo_incluidos() | from_json %}
+              {% set disponibles = suelo_disponibles() | from_json %}
+              **{{ incluidos | count }} de {{ fijos | count }} termostatos incluidos** · {{ disponibles | count }} disponibles.
+              {% for eid in incluidos if eid not in disponibles %}
+              - No disponible: {{ state_attr(eid,'friendly_name') or eid }}.
+              {% endfor %}
+
+              Los cambios de selección solo afectan a futuras acciones generales. El fancoil del salón está excluido.
+
+              Para un nuevo termostato del suelo, asigna directamente a su entidad la etiqueta **Suelo radiante**. Para excluir uno nuevo, añade **Excluir climatización general**. Los cinco actuales se seleccionan con los interruptores de arriba.
+            grid_options:
+              columns: full
+      - type: grid
+        cards:
+          - type: heading
+            heading: Protección del programador
+            icon: mdi:shield-lock-outline
+          - type: entities
+            show_header_toggle: false
+            entities:
+              - entity: input_boolean.suelo_bloquear_directas_verano
+                name: Bloquear acciones directas del suelo en verano
+            grid_options:
+              columns: full
+          - type: markdown
+            content: |-
+              Esta protección, activada inicialmente, impide que las antiguas programaciones directas de calefacción del suelo se ejecuten en verano, incluidas sus restauraciones. No afecta al control manual por habitación ni al fancoil. Las cuatro acciones generales siempre respetan la estación, independientemente de este ajuste.
+
+              En el Programador: **Añadir acción → Scripts → Ejecutar** y selecciona el script de climatización correspondiente.

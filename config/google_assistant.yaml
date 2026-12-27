@@ -1,0 +1,232 @@
+# Danieta - Google Home
+# Mantener este archivo en la misma carpeta que configuration.yaml y SERVICE_ACCOUNT.json.
+# Los dispositivos físicos nuevos de los dominios indicados se exportan automáticamente.
+# Scripts, escenas, botones y reproductores se autorizan individualmente.
+project_id: danieta-00b6d4
+service_account: !include SERVICE_ACCOUNT.json
+report_state: true
+expose_by_default: true
+exposed_domains:
+  - light
+  - switch
+  - cover
+  - climate
+  - vacuum
+  - fan
+  - sensor
+  - binary_sensor
+entity_config:
+  light.salon_lampara:
+    expose: true
+    room: Salón
+  light.salon_lamparita:
+    expose: true
+    room: Salón
+  light.comedor:
+    expose: true
+    room: Comedor
+  light.cocina_1:
+    expose: true
+    room: Cocina
+  light.cocina_2:
+    expose: true
+    room: Cocina
+  light.terraza:
+    expose: true
+    room: Terraza
+  light.bano_pasillo_1:
+    expose: true
+    room: Baño Pasillo
+  light.bano_pasillo_2:
+    expose: true
+    room: Baño Pasillo
+  light.bano_habitacion_espejo:
+    expose: true
+    room: Baño Habitación
+  light.salon_lampara_enchufe:
+    expose: false
+  light.salon_lampara_enchufe_2:
+    expose: false
+  switch.cocina_lavasecadora_potencia:
+    expose: false
+  switch.salon_lampara_enchufe:
+    expose: false
+  switch.salon_lamparita_enchufe:
+    expose: false
+  switch.bicho_prime_carpet_boost:
+    expose: false
+  switch.bicho_prime_pad_dry:
+    expose: false
+  switch.bicho_child_lock:
+    expose: false
+  switch.bicho_eco_charge:
+    expose: false
+  switch.bicho_prime_pad_wash_allowed:
+    expose: false
+  switch.bicho_prime_pad_dry_allowed:
+    expose: false
+  switch.bicho_prime_two_pass:
+    expose: false
+  switch.bicho_prime_quiet_hours_active:
+    expose: false
+  switch.bicho_schedule_hh_irbt_hh_10f1a2f6_46cd_4def_9cec_cb1170d8ead4_fptetzbptsfz_s:
+    expose: false
+  switch.bicho_schedule_hh_irbt_hh_10f1a2f6_46cd_4def_9cec_cb1170d8ead4_zttxyr2m2cxs_s:
+    expose: false
+  switch.comedor_comedor_interruptor_1:
+    expose: false
+  switch.dormitorio_habitacion_principal_bloqueo_infantil:
+    expose: false
+  switch.bano_pasillo_bano_pasillo_interruptor_1:
+    expose: false
+  switch.bano_pasillo_bano_pasillo_interruptor_2:
+    expose: false
+  switch.cocina_zona_cocina_interruptor_1:
+    expose: false
+  switch.cocina_zona_cocina_interruptor_2:
+    expose: false
+  switch.bano_habitacion_espejo_bano_interruptor_1:
+    expose: false
+  switch.terraza_terraza_interruptor_1:
+    expose: false
+  switch.bano_pasillo_bano_pasillo_bloqueo_infantil:
+    expose: false
+  switch.bano_pasillo_bano_pasillo_proteccion_contra_las_heladas:
+    expose: false
+  switch.despaho_despacho_bloqueo_infantil:
+    expose: false
+  switch.gonzalo_gonzalo_bloqueo_infantil:
+    expose: false
+  switch.salon_salon_bloqueo_infantil:
+    expose: false
+  switch.salon_aire_salon_bloqueo_infantil:
+    expose: false
+  cover.bano_pasillo_extractor_bano_cortina:
+    expose: false
+  vacuum.roomba_plus_505_combo:
+    expose: false
+  vacuum.bicho:
+    expose: true
+    name: Roomba
+    room: Infraestructura
+  sensor.salon_irdevice_temperatura:
+    expose: false
+  sensor.infraestructura_danieta_nas_volume_1_temperatura_media_del_disco:
+    expose: false
+  sensor.infraestructura_danieta_nas_drive_1_temperatura:
+    expose: false
+  sensor.infraestructura_danieta_nas_drive_2_temperatura:
+    expose: false
+  sensor.infraestructura_danieta_nas_temperatura:
+    expose: false
+  binary_sensor.roomba_plus_505_combo_bateria:
+    expose: false
+  binary_sensor.extractor_fuera_de_rango:
+    expose: false
+  binary_sensor.bicho_bin_present:
+    expose: false
+  binary_sensor.bicho_connected:
+    expose: false
+  binary_sensor.bicho_prime_dock_error:
+    expose: false
+  binary_sensor.bicho_mop_tank_present:
+    expose: false
+  binary_sensor.bicho_prime_start_blocked:
+    expose: false
+  binary_sensor.bicho_prime_quiet_hours:
+    expose: false
+  binary_sensor.bicho_mid_mission_recharge:
+    expose: false
+  binary_sensor.bicho_mission_active:
+    expose: false
+  binary_sensor.bicho_firmware_updated:
+    expose: false
+  binary_sensor.bicho_maintenance_due:
+    expose: false
+  binary_sensor.infraestructura_danieta_nas_estado_de_seguridad:
+    expose: false
+  binary_sensor.infraestructura_danieta_nas_drive_1_superado_el_maximo_de_sectores_defectuosos:
+    expose: false
+  binary_sensor.infraestructura_danieta_nas_drive_1_por_debajo_de_la_vida_restante_minima:
+    expose: false
+  binary_sensor.infraestructura_danieta_nas_drive_2_superado_el_maximo_de_sectores_defectuosos:
+    expose: false
+  binary_sensor.infraestructura_danieta_nas_drive_2_por_debajo_de_la_vida_restante_minima:
+    expose: false
+  script.encender_calefaccion:
+    expose: true
+    name: Encender calefacción
+    room: Casa
+  script.apagar_calefaccion:
+    expose: true
+    name: Apagar calefacción
+    room: Casa
+  script.encender_refrigeracion:
+    expose: true
+    name: Encender refrigeración
+    room: Casa
+  script.apagar_refrigeracion:
+    expose: true
+    name: Apagar refrigeración
+    room: Casa
+  button.danieta_fav_66975c787dbd0cea279cd8a5:
+    expose: true
+    name: Roomba cocina y entrada
+    room: Casa
+  button.danieta_fav_76fb8fbc21831a98724e1265:
+    expose: true
+    name: Roomba fregado completo
+    room: Casa
+  button.danieta_fav_8c4411cbdbbc5e3e9ee910a1:
+    expose: true
+    name: Roomba aspirado máximo
+    room: Casa
+  button.danieta_fav_1a8f8fc0d8af96f15eb78bb5:
+    expose: true
+    name: Roomba limpieza extra
+    room: Casa
+  script.danieta_multimedia_tv_power:
+    expose: true
+    name: Alternar encendido TV
+    room: Salón
+  script.danieta_multimedia_bar_power:
+    expose: true
+    name: Alternar encendido barra
+    room: Salón
+  script.danieta_multimedia_box_power:
+    expose: true
+    name: Alternar encendido Android TV
+    room: Salón
+  script.danieta_multimedia_tv_netflix:
+    expose: true
+    name: Abrir Netflix
+    room: Salón
+  script.danieta_multimedia_tv_disney:
+    expose: true
+    name: Abrir Disney Plus
+    room: Salón
+  script.danieta_multimedia_tv_prime:
+    expose: true
+    name: Abrir Prime Video
+    room: Salón
+  script.danieta_multimedia_bar_volume_up:
+    expose: true
+    name: Subir volumen barra
+    room: Salón
+  script.danieta_multimedia_bar_volume_down:
+    expose: true
+    name: Bajar volumen barra
+    room: Salón
+  script.danieta_multimedia_bar_mute:
+    expose: true
+    name: Alternar silencio barra
+    room: Salón
+  script.danieta_multimedia_tv_channel_up:
+    expose: true
+    name: Siguiente canal TV
+    room: Salón
+  script.danieta_multimedia_tv_channel_down:
+    expose: true
+    name: Canal anterior TV
+    room: Salón
+# danieta_voice_v1 {}
