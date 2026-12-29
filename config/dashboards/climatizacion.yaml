@@ -2,6 +2,11 @@ title: Climatización
 path: climatizacion
 icon: mdi:thermometer
 type: sections
+header:
+  card:
+    type: custom:danieta-navigation
+    page: legacy
+    heading: Temperaturas
 max_columns: 2
 sections:
   - type: grid
@@ -622,7 +627,7 @@ sections:
       - type: heading
         heading: Análisis individual
         icon: mdi:chart-timeline-variant
-      - type: custom:expander-card
+      - type: custom:danieta-room-history
         title: Salón
         expanded: false
         grid_options:
@@ -736,7 +741,7 @@ sections:
 
 
               Positivo = el termostato mide más que el sensor.
-      - type: custom:expander-card
+      - type: custom:danieta-room-history
         title: Dormitorio
         expanded: false
         grid_options:
@@ -853,7 +858,7 @@ sections:
 
 
               Positivo = el termostato mide más que el sensor.
-      - type: custom:expander-card
+      - type: custom:danieta-room-history
         title: Gonzalo
         expanded: false
         grid_options:
@@ -967,7 +972,7 @@ sections:
 
 
               Positivo = el termostato mide más que el sensor.
-      - type: custom:expander-card
+      - type: custom:danieta-room-history
         title: Despacho
         expanded: false
         grid_options:
@@ -1081,7 +1086,7 @@ sections:
 
 
               Positivo = el termostato mide más que el sensor.
-      - type: custom:expander-card
+      - type: custom:danieta-room-history
         title: Baño pasillo
         expanded: false
         grid_options:

@@ -1,5 +1,60 @@
-/* Casa 3D Workspace 1.0.4 — customizable room popup entities; independent of Danieta/Android. */
+const danietaVisual7=":is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--primary-color,#008980);outline-offset:2px}:host{--d-sea:color-mix(in srgb,#139995 58%,var(--primary-text-color,#162d39));--d-paper:var(--card-background-color,#fff);--d-edge:var(--divider-color,#dce5eb);--d-tint:color-mix(in srgb,#17aba0 12%,var(--d-paper));--ha-card-border-radius:18px;--ha-card-box-shadow:none;--ha-card-border-color:var(--d-edge);}.shell .side{border-radius:18px}.side .top,.room .roomTitle{background:linear-gradient(112deg,#103345,#136067);color:white;border-radius:15px 15px 0 0}.side .top strong{font-size:18px;letter-spacing:-.02em}.side .top button.iconbtn,.roomTitle button.iconbtn{color:white;background:#10334575;border:1px solid #ffffff59;border-radius:12px}.room .roomDevice{border-radius:14px}.room summary{color:var(--d-sea)}.room .roomTitle{padding:9px 12px;border-radius:14px}.room .roomTitle h2,.room .roomTitle>ha-icon{color:white}.side .shortcuts button{background:var(--d-paper);color:var(--d-sea);border:1px solid var(--d-edge);border-radius:12px;font-weight:600;min-height:42px}.side .shortcuts button.active,.side .profilebar button.active{background:#096b67;color:white}";
+/* Casa 3D Workspace 1.4.1 — customizable room popup entities; independent of Danieta/Android. */
 (() => {
+// Los identificadores de servicio no se migran. Se agrupan únicamente pares verificados.
+const usoDanieta=(()=>{
+  const lights={"light.salon_lampara": "switch.salon_lampara_enchufe", "light.salon_lamparita": "switch.salon_lamparita_enchufe", "light.comedor": "switch.comedor_comedor_interruptor_1", "light.cocina_1": "switch.cocina_zona_cocina_interruptor_1", "light.cocina_2": "switch.cocina_zona_cocina_interruptor_2", "light.terraza": "switch.terraza_terraza_interruptor_1", "light.bano_pasillo_1": "switch.bano_pasillo_bano_pasillo_interruptor_1", "light.bano_pasillo_2": "switch.bano_pasillo_bano_pasillo_interruptor_2", "light.bano_habitacion_espejo": "switch.bano_habitacion_espejo_bano_interruptor_1"}, names={"switch.salon_lampara_enchufe": "L\u00e1mpara", "switch.salon_lamparita_enchufe": "Lamparita", "switch.comedor_comedor_interruptor_1": "Comedor", "switch.cocina_zona_cocina_interruptor_1": "Cocina 1", "switch.cocina_zona_cocina_interruptor_2": "Cocina 2", "switch.terraza_terraza_interruptor_1": "Terraza", "switch.bano_pasillo_bano_pasillo_interruptor_1": "Ba\u00f1o pasillo 1", "switch.bano_pasillo_bano_pasillo_interruptor_2": "Ba\u00f1o pasillo 2", "switch.bano_habitacion_espejo_bano_interruptor_1": "Espejo"};
+  const old=new Set(['light.salon_lampara_enchufe','light.salon_lampara_enchufe_2',
+    'switch.salon_lampara_enchufe_cloud','switch.salon_lamparita_enchufe_cloud']);
+  const paired={...lights,'switch.comedor_comedor':lights['light.comedor'],
+    'cover.bano_pasillo_extractor_bano_cortina':'cover.extractor_bano'};
+  for(const name of ['lampara','lamparita']){
+    for(const key of ['potencia','tension','intensidad_de_corriente']){
+      const base='sensor.salon_'+name+'_'+key;
+      paired[base+'_2']=base;
+    }
+  }
+  const key=id=>paired[id]||id;
+  const lamp=id=>names[key(id)];
+  const group='light.salon_lamparas';
+  function display(ids,states,excluded=[],automatic=false){
+    const omit=new Set(excluded.map(key)), result=new Map();
+    for(const id of ids){
+      if(typeof id!=='string'||old.has(id)||omit.has(key(id)))continue;
+      if(automatic&&(id===group||/^switch\.bicho_|^scene\.bano_pasillo_extractor(?:_10|_30|_cerrar)?$|_(bloqueo_infantil|proteccion_contra_las_heladas)$/.test(id)))continue;
+      const k=key(id);
+      if(id==='cover.bano_pasillo_extractor_bano_cortina'&&!states[k])continue;
+      const native=states[k];
+      const chosen=native?k:id;
+      if(!result.has(k)||id===k)result.set(k,chosen);
+    }
+    return [...result.values()];
+  }
+  function choices(rows,selected=[],excludeSelected=false){
+    const fixed=new Set(selected), taken=new Set(selected.map(key)), ids=new Set(rows.map(r=>r.entity_id));
+    return rows.filter(({entity_id:id})=>{
+      if(fixed.has(id))return !excludeSelected;
+      if(old.has(id)||taken.has(key(id))||id===group)return false;
+      return id===key(id)||!ids.has(key(id));
+    }).map(r=>lamp(r.entity_id)?{...r,name:lamp(r.entity_id)}:r);
+  }
+  return {key,lamp,display,choices};
+})();
+
+  // Solo el Plano usa Picture Studio. La petición se comparte durante la descarga.
+  let pendingStudio, attempts=0
+  function ensureStudio(){
+    if(customElements.get('picture-studio'))return Promise.resolve()
+    if(!pendingStudio){
+      const url='/local/community/picture-studio-card/picture-studio.js'
+      const retry=attempts++
+      pendingStudio=import(retry?url+'?retry='+retry:url).then(()=>{
+        if(!customElements.get('picture-studio'))throw Error('Picture Studio sin registrar')
+      }).finally(()=>{pendingStudio=null})
+    }
+    return pendingStudio
+  }
+
   const DOMAIN = 'casa_3d_workspace';
   const $ = (selector, root) => root?.querySelector(selector) ?? null;
   const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
@@ -15,7 +70,7 @@
   // The badge is a genuine Lovelace badge, discoverable in Picture Studio's picker.
   const ROOMS = {
     salon: {name:'Salón', icon:'mdi:sofa', areaNames:['Salón','Salon'], temperature:'sensor.salon_salon_temperatura', humidity:'sensor.salon_salon_humedad', entities:['climate.salon_salon','climate.salon_aire_salon','switch.salon_lampara_enchufe','switch.salon_lamparita_enchufe','cover.salon_awning_0001']},
-    cocina: {name:'Cocina', icon:'mdi:countertop', areaNames:['Cocina','Comedor'], entities:['switch.cocina_zona_cocina_interruptor_1','switch.cocina_zona_cocina_interruptor_2','switch.comedor_comedor']},
+    cocina: {name:'Cocina', icon:'mdi:countertop', areaNames:['Cocina','Comedor'], entities:['switch.cocina_zona_cocina_interruptor_1','switch.cocina_zona_cocina_interruptor_2','switch.comedor_comedor_interruptor_1']},
     terraza: {name:'Terraza', icon:'mdi:balcony', areaNames:['Terraza'], entities:['switch.terraza_terraza_interruptor_1','cover.salon_awning_0001']},
     despacho: {name:'Despacho', icon:'mdi:desk', areaNames:['Despacho'], temperature:'sensor.despaho_despacho_temperatura', humidity:'sensor.despaho_despacho_humedad', entities:['climate.despaho_despacho']},
     gonzalo: {name:'Gonzalo', icon:'mdi:teddy-bear', areaNames:['Gonzalo'], temperature:'sensor.gonzalo_gonzalo_temperatura', humidity:'sensor.gonzalo_gonzalo_humedad', entities:['climate.gonzalo_gonzalo']},
@@ -31,6 +86,7 @@
     return Object.keys(areas).find(id=>id===key)||Object.keys(areas).find(id=>names.some(n=>n.toLowerCase()===areas[id].toLowerCase()));
   }
   const ROOM_BADGE_TYPE='custom:casa3d-room-badge';
+  const degrees=new Intl.NumberFormat('es-ES',{maximumFractionDigits:1});
   class Casa3DRoomBadge extends HTMLElement {
     static getStubConfig(){return {type:ROOM_BADGE_TYPE,room:'salon'};}
     static getConfigElement(){return document.createElement('casa3d-room-badge-editor');}
@@ -43,7 +99,7 @@
       this._render();
     }
     disconnectedCallback(){this.workspace?.removeEventListener('room-selection',this.paint)}
-    setConfig(config){this._config={...config};this._render();}
+    setConfig(config){this.badgeKey=null;this._config={...config};this._render();}
     set hass(hass){this._hass=hass;this._render();}
     get hass(){return this._hass;}
     connectedCallback(){this._connectSelection();}
@@ -57,21 +113,35 @@
         const val=attr?state.attributes?.[attr]:state.state;
         const n=Number(val);return val===null||val===undefined||val===''||!Number.isFinite(n)||['unknown','unavailable'].includes(String(val))?null:n;
       };
-      const t=reading(tempId)|| (tempId ? null : reading(climateId,'current_temperature'));
+      const t=reading(tempId)?? (tempId ? null : reading(climateId,'current_temperature'));
       const h=reading(humId);
-      const temp=t===null?'—':t.toLocaleString('es-ES',{maximumFractionDigits:1})+'°';
       const hum=h===null?'—':Math.round(h)+'%';
       const title=config.name?.trim()||room.name;
       const icon=config.icon?.trim()||room.icon;
       const compact=config.compact===true;
+      const key=JSON.stringify([t,hum,title,icon,compact,config.room,tempId,humId,climateId])
+      if(!this.workspace?.picker&&this.badgeKey===key)return
+      this.badgeKey=this.workspace?.picker?null:key
+      const temp=t===null?'—':degrees.format(t)+'°';
       this.shadowRoot.innerHTML=`<style>
         :host{display:inline-block;color:#fff;cursor:pointer;vertical-align:middle;--mdi-icon-size:16px;touch-action:manipulation}
-        button{display:flex;flex-direction:column;justify-content:center;align-items:stretch;box-sizing:border-box;min-width:${compact?'95':'124'}px;max-width:176px;min-height:${compact?'43':'58'}px;padding:${compact?'6px 9px':'8px 11px'};border-radius:14px;border:1px solid rgba(255,255,255,.22);color:#fff;background:linear-gradient(145deg,rgba(33,39,50,.94),rgba(21,25,34,.91));box-shadow:0 6px 19px rgba(0,0,0,.32);backdrop-filter:blur(11px);-webkit-backdrop-filter:blur(11px);font:inherit;text-align:left;cursor:pointer;white-space:nowrap;touch-action:manipulation}
+        button{display:flex;flex-direction:column;justify-content:center;align-items:stretch;box-sizing:border-box;min-width:${compact?'95':'124'}px;max-width:176px;min-height:${compact?'43':'58'}px;padding:${compact?'6px 9px':'8px 11px'};border-radius:14px;border:1px solid rgba(255,255,255,.22);color:#fff;background:linear-gradient(145deg,rgba(33,39,50,.94),rgba(21,25,34,.91));box-shadow:0 6px 19px rgba(0,0,0,.32);font:inherit;text-align:left;cursor:pointer;white-space:nowrap;touch-action:manipulation}
         button:hover{border-color:rgba(255,211,106,.55);filter:brightness(1.09)}button:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
         .title{display:flex;align-items:center;gap:7px;min-width:0;font-size:${compact?'11':'12'}px;font-weight:650;line-height:1.35}.title ha-icon{color:#ffd36a;--mdc-icon-size:16px;flex-shrink:0}.title span{overflow:hidden;text-overflow:ellipsis}
         .readings{display:flex;gap:13px;font-size:${compact?'10':'11'}px;margin-top:5px;color:#e3eaf3;align-items:center;line-height:1.3}.readings span{display:flex;align-items:center;gap:3px}.readings ha-icon{--mdc-icon-size:13px;color:#f5bf72}.readings span:nth-child(2) ha-icon{color:#8ec9f4}
         .cta{font-size:10px;color:#9eafbf;margin-top:4px}
-        </style><button type="button" title="Abrir controles de ${esc(title)}" aria-label="Abrir controles de ${esc(title)}"><div class="title"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(title)}</span></div>${tempId||humId||climateId?`<div class="readings">${tempId||climateId?`<span><ha-icon icon="mdi:thermometer"></ha-icon>${esc(temp)}</span>`:''}${humId?`<span><ha-icon icon="mdi:water-percent"></ha-icon>${esc(hum)}</span>`:''}</div>`:`<div class="cta">Abrir controles ›</div>`}</button>`;
+        @container plano (max-width:1050px){
+        button{min-width:0;width:clamp(68px,13cqw,114px);padding:5px;min-height:44px}
+        .title{font-size:11px}.title span{white-space:normal;text-align:center}.title,.readings{justify-content:center;gap:3px}.readings ha-icon{display:none}.cta{font-size:9px;text-align:center}}
+        @container plano (max-width:720px){.title ha-icon,.readings span+span,.cta{display:none}.title{font-size:11px;white-space:normal;text-align:center}.title span{overflow-wrap:anywhere}}
+        @container plano (max-width:550px){
+          button{width:clamp(54px,15cqw,68px);padding:3px;height:44px}
+          .title{font-size:10px;line-height:1.05}.readings{margin-top:2px;font-size:10px}
+          .cta{display:none!important}
+          button[data-zone="pasillo"]{transform:translate(-5cqw,-3.6cqw)}
+          button[data-zone="bano_pasillo"]{transform:translate(-2cqw,1cqw)}
+        }
+        ${danietaVisual7}</style><button data-zone="${esc(config.room)}" type="button" title="Abrir controles de ${esc(title)}" aria-label="Abrir controles de ${esc(title)}"><div class="title"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(title)}</span></div>${tempId||humId||climateId?`<div class="readings">${tempId||climateId?`<span><ha-icon icon="mdi:thermometer"></ha-icon>${esc(temp)}</span>`:''}${humId?`<span><ha-icon icon="mdi:water-percent"></ha-icon>${esc(hum)}</span>`:''}</div>`:`<div class="cta">Abrir controles ›</div>`}</button>`;
       const control=this.shadowRoot.querySelector('button'),picker=this.workspace?.picker;
       if(picker){
         const id=nativeRoom(this._hass,config.room),selected=picker.rooms.includes(id);
@@ -198,7 +268,7 @@
       .results{max-height:160px;overflow:auto;border:1px solid var(--divider-color,#555);border-radius:8px;margin-top:6px}
       .result{width:100%;height:auto;text-align:left;border:0;border-bottom:1px solid var(--divider-color,#555);border-radius:0;padding:7px;font-size:12px}
       .result small{display:block;opacity:.65}.empty{font-size:12px;opacity:.7;padding:8px}
-      </style>
+      ${danietaVisual7}</style>
       <label>Estancia<select id="room">${Object.entries(ROOMS).map(([id,r])=>`<option value="${id}" ${id===(c.room||'salon')?'selected':''}>${esc(r.name)}</option>`).join('')}</select></label>
       <label>Nombre personalizado (opcional)<input id="name" value="${esc(c.name||'')}" placeholder="Nombre de la estancia"></label>
       <label>Icono (opcional)<input id="icon" value="${esc(c.icon||'')}" placeholder="mdi:sofa"></label>
@@ -266,27 +336,83 @@
     setConfig(config) {this._config={...config}; this._requestSize();}
     set hass(hass) {
       this._hass=hass;
-      for(const card of this.shadowRoot.querySelectorAll('#room-climate>*'))card.hass=hass;
-      if(this.picker)this.picker.hass=hass;
-      const single=this._dialog?.querySelector('danieta-roomba');if(single)single.hass=hass;
-      if(this._floorElement) this._floorElement.hass=hass;
-      if(this._ready) this._refreshStates();
-      if(this.isConnected && !this._loading && !this._ready) this._load();
+      if(!this.isConnected)return;
+      if(this._connection!==hass.connection)this._bind();
+      this._schedule();
     }
-    getCardSize() {return 1;}
-    connectedCallback() {
-      if(!this._mounted) this._mount();
+    getCardSize(){return 1}
+    connectedCallback(){
+      if(!this._mounted)this._mount();
+      this._prepareStudio();
       window.addEventListener('resize',this._resize);
       window.visualViewport?.addEventListener('resize',this._resize);
-      if(this._hass && !this._ready) this._load(); else if(this._ready)this._subscribe();
-      this._observer=new ResizeObserver(this._resize);this._observer.observe(this);
+      this._wake=()=>{if(!document.hidden){this._requestSize();this._schedule()}};
+      document.addEventListener('visibilitychange',this._wake);
+      this._observer=new ResizeObserver(this._resize);this._observer.observe(this);if(this._floorElement)this._observer.observe(this._floorElement);
+      if(this._hass){this._bind();this._schedule()}
     }
-    disconnectedCallback() {
+    disconnectedCallback(){
       window.removeEventListener('resize',this._resize);
       window.visualViewport?.removeEventListener('resize',this._resize);
+      document.removeEventListener('visibilitychange',this._wake);
       this._observer?.disconnect();cancelAnimationFrame(this._raf);
-      this._unsub?.();this._unsub=null;
-      this._groupUnsubs?.forEach(fn=>fn());this._groupUnsubs=null;clearTimeout(this._groupTimer);
+      cancelAnimationFrame(this._frame);this._frame=0;
+      this._unbind();
+      if(this._updateRoom)this._closeDialog();
+    }
+    _unbind(){
+      this._epoch={};
+      this._loading=false;
+      for(const off of this._off||[])off();
+      this._off=[];this._connection=null;this._roomRegistry=null;
+      clearTimeout(this._groupTimer);
+    }
+    _bind(){
+      this._unbind();
+      const c=this._connection=this._hass.connection,epoch=this._epoch;
+      this._offline=c?.connected===false;
+      const reload=()=>{this._dirty=true;this._schedule()};
+      const ready=()=>{this._offline=false;this._roomRegistry=null;reload()};
+      const lost=()=>{this._offline=true;this._schedule()};
+      for(const [name,fn] of [['ready',ready],['disconnected',lost]]){
+        c?.addEventListener?.(name,fn);
+        this._off.push(()=>c?.removeEventListener?.(name,fn));
+      }
+      const sub=async(event,fn)=>{
+        try{
+          const off=await c.subscribeEvents(()=>{if(epoch===this._epoch)fn()},event);
+          if(epoch===this._epoch)this._off.push(off);else off();
+        }catch(e){if(epoch===this._epoch)console.warn('Plano',event,e)}
+      };
+      if(c?.subscribeEvents){
+        sub(DOMAIN+'_updated',reload);
+        for(const name of ['danieta_config_changed','entity_registry_updated','label_registry_updated','danieta_widget_manager_collections_changed','area_registry_updated','device_registry_updated']){
+          sub(name,()=>{
+            this._roomRegistry=null;
+            if(!this._uses('danieta_group')&&!this._uses('android_collection'))return;
+            clearTimeout(this._groupTimer);this._groupTimer=setTimeout(reload,500);
+          });
+        }
+      }
+      reload();
+    }
+    _uses(type){return this._state?.profiles.some(p=>p.widgets.some(w=>w.type===type))}
+    _schedule(){
+      if(this._frame||document.hidden||!this.isConnected||!this._hass)return;
+      this._frame=requestAnimationFrame(()=>{
+        this._frame=0;
+        if(document.hidden||!this.isConnected)return;
+        if(this._dirty&&!this._offline&&!this._loading&&!this._dialog)this._load();
+        const h=this._hass;
+        if(this._updateRoom){
+          this._updateRoom();
+          for(const el of this._dialog.querySelectorAll('#room-climate>*,danieta-roomba'))el.hass=h;
+          return;
+        }
+        if(this.picker)this.picker.hass=h;
+        if(this._floorElement)this._floorElement.hass=h;
+        if(this._ready&&!this.picker)this._refreshStates();
+      });
     }
     _mount() {
       this._mounted=true;
@@ -327,31 +453,44 @@
       .entitypick label{margin:0;padding:5px;word-break:break-word}.entitypick input{margin:0 5px 0 0}
       .widgetedit{display:flex;gap:5px;align-items:center;margin:5px 0;padding:7px;border-radius:8px;background:var(--secondary-background-color,#303b49)}.widgetedit span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
       @media(max-width:700px){.shell{flex-direction:column;overflow:visible}.floor{width:100%!important;height:auto!important}.side{min-height:200px;max-height:none}.widgets{overflow:visible}.entitypick{grid-template-columns:1fr}}
-      .side .entitybtn b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}.side .entitybtn{padding:10px 6px;flex-shrink:0}.side .entitygrid{flex-shrink:0}.side .entitybtn small{white-space:normal}.shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}.shortcuts button{min-height:40px;border-radius:12px}.shortcuts button[aria-pressed=true]{color:var(--primary-color);border-color:currentColor}#roomDock{overflow:auto;min-height:0;padding:10px;flex:1}#roomDock:not([hidden])~*,.side [hidden]{display:none!important}.side .roomClimate{display:block}.side .roomTitle h2{font-size:18px}.side .roomDevices{grid-template-columns:1fr}
-      </style>
-      <div class="shell"><div class="floor" id="floor"><span class="muted">Cargando plano…</span></div><section class="side"><div class="top"><strong>Plano</strong><button class="iconbtn" data-act="clean" title="Seleccionar limpieza" aria-label="Seleccionar limpieza" style="color:#ffd36a"><ha-icon icon="mdi:robot-vacuum"></ha-icon></button><button class="iconbtn" data-act="floor-edit" title="Editar plano con drag & drop"><ha-icon icon="mdi:floor-plan"></ha-icon></button><button class="iconbtn" data-act="configure" title="Configurar panel lateral"><ha-icon icon="mdi:cog"></ha-icon></button></div><div class="shortcuts"><button data-list="lights">Luces</button><button data-list="climate">Termostatos</button><button data-list="devices">Dispositivos</button><button data-list="scene">Escenas</button></div><div id="roomDock" hidden></div><nav class="profilebar"  id="profiles"></nav><div class="widgets" id="widgets"><span class="muted">Cargando widgets…</span></div><div class="footer">Perfiles locales · Android: solo lectura</div></section></div><div id="dialoghost"></div>`;
+      .side .entitybtn b{white-space:normal;overflow-wrap:anywhere;line-height:1.25}.side .entitybtn{padding:10px 6px;flex-shrink:0}.side .entitygrid{flex-shrink:0}.side .entitybtn small{white-space:normal}.shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:8px}.shortcuts button{min-height:40px;border-radius:12px}.shortcuts button[aria-pressed=true]{color:var(--primary-color);border-color:currentColor}.side [hidden]{display:none!important}
+      #floor{container:plano / inline-size}#floor>picture-studio{height:auto}
+      .shell.stack{flex-direction:column;overflow:visible}.stack .side{min-height:200px;flex:auto}.stack .widgets{overflow:visible}
+      .modal.room{width:min(690px,calc(100vw - 28px));overscroll-behavior:contain;padding:0 16px 16px}
+      .room .roomTitle{position:sticky;top:0;background:var(--card-background-color,#20252e);z-index:3;padding:10px 0;margin:0}
+      .roomTitle h2{margin:0}.room button,.room summary{min-height:46px;min-width:46px}
+      .roomDevice button.verbal:last-child{font-size:13px;font-weight:600;min-width:80px;padding:8px;min-height:46px}
+      .roomDevice button.on.verbal{color:var(--primary-text-color);background:rgba(245,174,42,.22)}
+      .roomDevice button:first-child b{overflow-wrap:anywhere}
+      .roomDevice button:last-child{justify-content:center;font-size:20px;border-left:1px solid var(--divider-color,#555)}
+      .room button:disabled{opacity:.5;cursor:default}.roomDevice b,.roomExtra{overflow-wrap:anywhere}
+      .room summary{cursor:pointer;line-height:46px;color:var(--primary-color,#91bffa)}
+      .room #room-content>*:not(:empty){margin-top:9px}.room .roomClimate,.room .roomDevices{grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr))}
+      ${danietaVisual7}</style>
+      <div class="shell"><div class="floor" id="floor"><span class="muted">Cargando plano…</span></div><section class="side"><div class="top"><strong>Plano</strong><button class="iconbtn" data-act="clean" title="Seleccionar limpieza" aria-label="Seleccionar limpieza" style="color:#ffd36a"><ha-icon icon="mdi:robot-vacuum"></ha-icon></button><button class="iconbtn" data-act="floor-edit" title="Editar plano con drag & drop"><ha-icon icon="mdi:floor-plan"></ha-icon></button><button class="iconbtn" data-act="configure" title="Configurar panel lateral"><ha-icon icon="mdi:cog"></ha-icon></button></div><div class="shortcuts"><button data-list="lights">Luces</button><button data-list="climate">Termostatos</button><button data-list="devices">Dispositivos</button><button data-list="scene">Escenas</button></div><nav class="profilebar"  id="profiles"></nav><div class="widgets" id="widgets"><span class="muted">Cargando widgets…</span></div><div class="footer">Perfiles locales · Android: solo lectura</div></section></div><div id="dialoghost"></div>`;
       this.shadowRoot.addEventListener('click',event=>this._click(event));
-      this.shadowRoot.addEventListener('casa3d-open-room',event=>{event.stopPropagation(); if(this.picker)this.picker.toggle(nativeRoom(this._hass,event.detail.room));else if(!this._dialog||this._dialog.parentNode?.id==="roomDock")this._openRoom(event.detail);});
+      this.shadowRoot.addEventListener('casa3d-open-room',event=>{event.stopPropagation(); if(this.picker)this.picker.toggle(nativeRoom(this._hass,event.detail.room));else if(!this._dialog)this._openRoom(event.detail);});
       this._requestSize();
     }
-    async _load() {
-      if(this._loading||!this._hass)return;this._loading=true;
-      try {
-        this._state=await this._hass.callWS({type:`${DOMAIN}/get`});
-        this._ready=true;
-        await Promise.all([this._fetchCollections(),this._fetchGroups()]);
-        this._render();
-        this._subscribe();
-      } catch(err){$('#widgets',this.shadowRoot).innerHTML=`<p class="err">No se pudo cargar Casa 3D: ${esc(err.message)}. Comprueba la integración y reinicia Home Assistant.</p>`;}
-      finally{this._loading=false;}
+    async _load(){
+      const epoch=this._epoch;
+      this._dirty=false;this._loading=true;
+      try{
+        const model=await this._hass.callWS({type:DOMAIN+'/get'});
+        if(epoch!==this._epoch)return;
+        this._state=model;
+        await Promise.all([this._uses('danieta_group')&&this._fetchGroups(),this._uses('android_collection')&&this._fetchCollections()]);
+        if(epoch!==this._epoch)return;
+        this._ready=true;this._render();
+      }catch(err){
+        if(epoch!==this._epoch)return;
+        const holder=$('#widgets',this.shadowRoot);
+        const retry=document.createElement('button');
+        retry.textContent='Error al actualizar el plano. Reintentar';
+        retry.onclick=()=>{this._dirty=true;this._schedule()};
+        holder.lastMarkup=this.lastQuick=null;holder.replaceChildren(retry);
+      }finally{if(epoch===this._epoch){this._loading=false;if(this._dirty)this._schedule()}}
     }
-    async _subscribe(){
-      if(this._unsub||!this._hass?.connection)return;
-      try{this._unsub=await this._hass.connection.subscribeEvents(()=>this._reload(),`${DOMAIN}_updated`);}catch(_){/* refresh manually */}
-      if(!this._groupUnsubs){this._groupUnsubs=[];for(const event of ['danieta_config_changed','entity_registry_updated','label_registry_updated','danieta_widget_manager_collections_changed'])try{const fn=await this._hass.connection.subscribeEvents(()=>{clearTimeout(this._groupTimer);this._groupTimer=setTimeout(async()=>{await Promise.all([this._fetchGroups(),this._fetchCollections()]);if(this._ready&&!this._dialog)this._renderSide();},500);},event);if(this.isConnected)this._groupUnsubs?.push(fn);else fn();}catch(_){}}
-
-    }
-    async _reload(){if(this._dialog)return;try{this._state=await this._hass.callWS({type:`${DOMAIN}/get`});this._render();}catch(_){}}
     async _fetchCollections(){
       try {const response=await this._hass.callWS({type:'danieta_widget_manager/collections/list',refresh:false});this._collections=response.items||[];}
       catch(_){this._collections=[];}
@@ -367,29 +506,61 @@
       // Actual available height below the HA header, never guessed device pixels.
       const available=Math.max(270,Math.floor(vheight-top-(Number(this._config?.bottom_gap)||12)));
       const total=container.clientWidth;
-      const narrow=vw<=700||total<=700;
+      const narrow=vw<=700||total<=880;
+      container.classList.toggle('stack',narrow);
       if(narrow){container.style.height='auto';floor.style.height='auto';floor.style.width='100%';return;}
       container.style.height=`${available}px`;
       const minSide=Math.max(220,Number(this._config?.min_sidebar_width)||290);
-      const ratio=Math.max(.4,Math.min(3,Number(this._config?.image_ratio)||1.328125));
+      const el=this._floorElement;
+      // Preserve the last scale across subpixel rounding of our own resize.
+      const rect=el?.getBoundingClientRect();
+      if(rect?.height>100 && rect.width>0){
+        if(!this._mapRatio || Math.abs(rect.width-this._mapRatio*rect.height)>.5)
+          this._mapRatio=rect.width/rect.height;
+      }
+      const ratio=Math.max(.4,Math.min(3,this._mapRatio||Number(this._config?.image_ratio)||1.328125));
       const width=Math.max(220,Math.min((available-14)*ratio,total-minSide-18));
-      floor.style.width=`${Math.floor(width)}px`;
-      floor.style.height=`${available}px`;
+      const nextWidth=Math.floor(width)+'px',nextHeight=available+'px';
+      if(floor.style.width!==nextWidth)floor.style.width=nextWidth;
+      if(floor.style.height!==nextHeight)floor.style.height=nextHeight;
     }
     _render(){
       if(!this._state)return;
       this._renderFloor();this._renderSide();this._requestSize();
     }
+    _prepareStudio(){
+      if(this._studioBusy||customElements.get('picture-studio')||!this.isConnected)return
+      const holder=$('#floor',this.shadowRoot)
+      if(!holder)return
+      this._studioBusy=true
+      holder.textContent='Cargando plano…'
+      const retry=()=>{
+        if(!this.isConnected)return
+        const button=document.createElement('button')
+        button.textContent='No se pudo cargar el plano. Reintentar'
+        button.onclick=()=>this._prepareStudio()
+        holder.replaceChildren(button)
+      }
+      ensureStudio().then(()=>{
+        if(this.isConnected&&this._ready){
+          this._renderFloor()
+          this._requestSize()
+        }
+      },retry).finally(()=>{this._studioBusy=false})
+    }
+
     _renderFloor(){
       const holder=$('#floor',this.shadowRoot);
       if(!holder)return;
       if(!customElements.get('picture-studio')){
-        holder.innerHTML='<p class="err">Picture Studio no está cargado. Comprueba su recurso JavaScript.</p>';return;
+        if(!holder.querySelector('button'))this._prepareStudio()
+        return;
       }
-      if(!this._floorElement){this._floorElement=document.createElement('picture-studio');holder.replaceChildren(this._floorElement);}
+      if(!this._floorElement){this._floorElement=document.createElement('picture-studio');holder.replaceChildren(this._floorElement);this._observer?.observe(this._floorElement);}
       const items=this._state.floorplan.items;
       if(items&&!items.some(x=>x.config?.room==='pasillo'))items.push({type:'badge',position:{left:'46%',top:'57%'},config:{type:ROOM_BADGE_TYPE,room:'pasillo',compact:true}});
-      this._floorElement.setConfig(copy(this._state.floorplan));
+      const key=JSON.stringify(this._state.floorplan);
+      if(this._planKey!==key){this._mapRatio=0;this._floorElement.setConfig(copy(this._state.floorplan));this._planKey=key}
       this._floorElement.hass=this._hass;
     }
     _clean(){
@@ -410,25 +581,33 @@
       this.dispatchEvent(new Event('room-selection'));this._requestSize();
     }
     _renderSide(){
+      this._deps=null;
       for(const b of this.shadowRoot.querySelectorAll('[data-act="floor-edit"],[data-act="configure"]'))b.hidden=!this._hass?.user?.is_admin
       for(const b of this.shadowRoot.querySelectorAll('[data-profile]'))b.classList.toggle('active',!this.quickList&&b.dataset.profile===this._view);if(this.quickList){
         const mode=this.quickList
         const ids=mode==='lights'?(this._stateOf('sensor.casa_luces_encendidas')?.attributes?.luces||[]):Object.keys(this._hass.states).filter(id=>mode==='devices'?/^(light|switch|cover|fan|media_player|climate)\./.test(id):id.startsWith(mode+'.'))
         const list=Array.isArray(ids)?ids.map(e=>e?.entity_id||e).filter(id=>typeof id==='string'&&this._stateOf(id)):Object.keys(ids)
-        const body=this._buttons([...list].filter(id=>mode!=='scene'||this._stateOf(id)?.state!=='unavailable').sort((a,b)=>this._niceName(a).localeCompare(this._niceName(b),'es')),mode==='devices')
+        const body=this._buttons([...list].filter(id=>mode!=='scene'||this._stateOf(id)?.state!=='unavailable').sort((a,b)=>this._niceName(a).localeCompare(this._niceName(b),'es')),mode==='devices',true)
         const holder=$('#widgets',this.shadowRoot)
-        if(this.lastQuick!==body){holder.innerHTML=body;this.lastQuick=body}
+        if(this.lastQuick!==body){holder.lastMarkup=null;holder.innerHTML=body;this.lastQuick=body}
         return
       }
       this.lastQuick=null;
       const profile=this._state.profiles.find(p=>p.id===(this._view||this._state.active_profile))||this._state.profiles[0];
       this._view=profile.id;
-      $('#profiles',this.shadowRoot).innerHTML=this._state.profiles.map(p=>`<button data-profile="${esc(p.id)}" class="${profile.id===p.id?'active':''}" title="${esc(p.name)}"><ha-icon icon="${esc(p.icon||'mdi:widgets')}"></ha-icon> ${esc(p.name)}</button>`).join('');
-      $('#widgets',this.shadowRoot).innerHTML=profile.widgets.map(w=>this._renderWidget(w)).join('') || '<p class="muted">Elige una estancia en el plano o usa los accesos superiores.</p>';
+      {const node=$('#profiles',this.shadowRoot),markup=this._state.profiles.map(p=>`<button data-profile="${esc(p.id)}" class="${profile.id===p.id?'active':''}" title="${esc(p.name)}"><ha-icon icon="${esc(p.icon||'mdi:widgets')}"></ha-icon> ${esc(p.name)}</button>`).join('');if(node.lastMarkup!==markup){node.innerHTML=markup;node.lastMarkup=markup}}
+      {const node=$('#widgets',this.shadowRoot),markup=profile.widgets.map(w=>this._renderWidget(w)).join('') || '<p class="muted">Elige una estancia en el plano o usa los accesos superiores.</p>';if(node.lastMarkup!==markup){node.innerHTML=markup;node.lastMarkup=markup}}
     }
     _stateOf(id){return this._hass?.states?.[id];}
-    _niceName(id){return this._stateOf(id)?.attributes?.friendly_name||id.split('.').slice(1).join('.').replaceAll('_',' ');}
+    _label(name){
+      if(!name)return '';
+      const words=name.trim().split(' ');
+      if(words.length===2&&words[0].localeCompare(words[1],'es',{sensitivity:'base'})===0)return words[1];
+      return name;
+    }
+    _niceName(id){return usoDanieta.lamp(id)||this._label(this._stateOf(id)?.attributes?.friendly_name)||id.split('.').slice(1).join('.').replaceAll('_',' ');}
     _renderWidget(widget){
+      if(widget.type==='actions'&&!widget.entities?.length)return '';
       const title=esc(widget.title||TYPES[widget.type]||'Widget');
       let body='';let ids=widget.entities||[];
       if(widget.type==='danieta_group'){
@@ -455,24 +634,34 @@
       }else body=this._buttons(ids,widget.type==='sensors');
       return `<div class="widget"><div class="widgethead"><ha-icon icon="${ICONS[widget.type]||'mdi:widgets'}"></ha-icon><b>${title}</b></div>${body}</div>`;
     }
-    _buttons(ids,readOnly=false){
+    _buttons(ids,readOnly=false,automatic=false){
+      ids=usoDanieta.display(ids,this._hass.states,[],automatic);
       if(!ids.length)return '<p class="muted">No hay entidades seleccionadas. Configura este widget desde ⚙.</p>';
       return `<div class="entitygrid">${ids.map(id=>{
+        if(id==='switch.comedor_comedor'&&!this._stateOf(id)&&this._stateOf('switch.comedor_comedor_interruptor_1'))id='switch.comedor_comedor_interruptor_1';
         const s=this._stateOf(id),domain=domainOf(id),on=s?.state==='on'||s?.state==='open'||s?.state==='heat_cool';
-        const secondary=domain==='scene'?(s?.state==='unavailable'?'No disponible':'Activar escena'):domain==='climate'&&s?.attributes?.current_temperature!=null?s.attributes.current_temperature+' °C · objetivo '+(s.attributes.temperature??'—')+' °C':({on:'Encendido',off:'Apagado',unknown:'Sin lectura',unavailable:'No disponible',open:'Abierto',closed:'Cerrado'}[s?.state]??s?.state??'Sin entidad');
+        const lighting=!!usoDanieta.lamp(id);
+        const secondary=lighting&&['on','off'].includes(s?.state)?(on?'Encendida':'Apagada'):
+          domain==='cover'&&['open','closed'].includes(s?.state)&&id.includes('awning')?(on?'Extendido':'Recogido'):
+          domain==='scene'?(s?.state==='unavailable'?'No disponible':'Activar escena'):domain==='climate'&&s?.attributes?.current_temperature!=null?s.attributes.current_temperature+' °C · objetivo '+(s.attributes.temperature??'—')+' °C':({on:'Encendido',off:'Apagado',unknown:'Sin lectura',unavailable:'No disponible',open:'Abierto',closed:'Cerrado'}[s?.state]??s?.state??'Sin entidad');
         const action=readOnly||['sensor','binary_sensor','weather','person','device_tracker','calendar','todo','climate'].includes(domain)?'info':'execute';
-        const icon=s?.attributes?.icon||({cover:'mdi:blinds',switch:'mdi:toggle-switch',light:'mdi:lightbulb',script:'mdi:play',scene:'mdi:palette',sensor:'mdi:thermometer',calendar:'mdi:calendar',todo:'mdi:check-circle',climate:'mdi:thermostat'}[domain]||'mdi:widgets');
-        return `<button class="entitybtn ${on?'on':''}" data-entity="${esc(id)}" data-entity-action="${action}" title="${esc(id)}"><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(this._niceName(id))}</b><small>${esc(secondary)}</small></span></button>`;
+        const icon=usoDanieta.lamp(id)?'mdi:lightbulb':s?.attributes?.icon||({cover:'mdi:blinds',switch:'mdi:toggle-switch',light:'mdi:lightbulb',script:'mdi:play',scene:'mdi:palette',sensor:'mdi:thermometer',calendar:'mdi:calendar',todo:'mdi:check-circle',climate:'mdi:thermostat'}[domain]||'mdi:widgets');
+        return `<button class="entitybtn ${on?'on':''}" data-entity="${esc(id)}" data-entity-action="${action}" title="${esc(this._niceName(id))}" ${lighting&&action==="execute"&&!["on","off"].includes(s?.state)?"disabled":""}><ha-icon icon="${esc(icon)}"></ha-icon><span><b>${esc(this._niceName(id))}</b><small>${esc(secondary)}</small></span></button>`;
       }).join('')}</div>`;
     }
     _refreshStates(){
       if(!this._state||this._dialog)return;
       // Avoid replacing Picture Studio during state updates: it manages its own hass updates.
+      const profile=this._state.profiles.find(p=>p.id===this._view);
+      if(!this.quickList&&profile&&profile.widgets.every(w=>!['danieta_group','android_collection'].includes(w.type)&&(!['calendar','todo'].includes(w.type)||w.entities?.length))){
+        const deps=[profile,this._hass.user?.is_admin,...profile.widgets.flatMap(w=>[...(w.entities||[]),...(w.type==='climate'?['input_select.modo_climatizacion']:[])].map(id=>this._stateOf(id)??(id==='switch.comedor_comedor'?this._stateOf('switch.comedor_comedor_interruptor_1'):undefined)))];
+        if(this._deps?.length===deps.length&&deps.every((v,i)=>v===this._deps[i]))return;
+        this._renderSide();this._deps=deps;return;
+      }
       this._renderSide();
     }
     async _click(event){
       const b=event.target.closest('button');if(!b)return;
-      if(this._dialog?.parentNode?.id==='roomDock'&&(b.dataset.list||b.dataset.act))this._closeDialog()
       if(b.dataset.list||b.hasAttribute('data-profile')){
         this.quickList=this.quickList===b.dataset.list?null:b.dataset.list
         for(const x of this.shadowRoot.querySelectorAll('[data-list]'))x.setAttribute('aria-pressed',String(x.dataset.list===this.quickList))
@@ -494,18 +683,35 @@
         this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));return;
       }
       let service='toggle',serviceDomain=domain;
-      if(domain==='script'||domain==='scene'||domain==='button'||domain==='input_button')service='turn_on';
+      if(domain==='script'||domain==='scene')service='turn_on';
+      if(domain==='button'||domain==='input_button')service='press';
       if(domain==='automation')service='trigger';
-      if(domain==='cover')service=this._stateOf(id)?.state==='open'?'close_cover':'open_cover';
-      if(!['light','switch','fan','cover','script','scene','automation','button','input_button'].includes(domain)){
+      if(domain==='cover'){
+        const state=this._stateOf(id)?.state;
+        if(!['open','closed'].includes(state))return;
+        service=state==='open'?'close_cover':'open_cover';
+      }
+      if(usoDanieta.lamp(id)){
+        const state=this._stateOf(id)?.state;
+        if(!['on','off'].includes(state))return;
+        service=state==='on'?'turn_off':'turn_on';
+      }
+      if(!['light','switch','fan','cover','script','scene','automation','button','input_button','input_boolean'].includes(domain)){
         this.dispatchEvent(new CustomEvent('hass-more-info',{detail:{entityId:id},bubbles:true,composed:true}));return;
       }
+      if(this._offline)return;
+      this._inFlight??=new Set();
+      const target=usoDanieta.key(id);
+      if(this._inFlight.has(target))return;
+      this._inFlight.add(target);
       try{await this._hass.callService(serviceDomain,service,{entity_id:id});}
       catch(e){this._error(e.message);}
+      finally{this._inFlight.delete(target)}
     }
     async _serviceAction(service,id){
       if(!this._stateOf(id)){this._error(`La entidad ${id} no existe. Configura el control en ⚙.`);return;}
       const [domain,command]=service.split('.');
+      if(this._offline)return;
       try{await this._hass.callService(domain,command,{entity_id:id});}
       catch(err){this._error(err.message);}
     }
@@ -513,12 +719,13 @@
     _openDialog(content,wide=false){this._closeDialog();const root=$('#dialoghost',this.shadowRoot);root.innerHTML=`<div class="overlay"><div class="modal ${wide?'wide':''}" role="dialog" aria-modal="true">${content}</div></div>`;this._dialog=root;
       root.querySelector('.overlay').addEventListener('click',e=>{if(e.target.classList.contains('overlay'))this._closeDialog();});
     }
-    _dock(content){
-      this._closeDialog()
-      const host=$('#roomDock',this.shadowRoot)
-      host.hidden=false;const body=document.createElement('div');body.innerHTML=content;host.replaceChildren(body);this._dialog=body;host.scrollTop=0
+    _closeDialog(){
+      if(!this._dialog)return;
+      this._updateRoom=null;this._dialog.replaceChildren();this._dialog=null;
+      $('.shell',this.shadowRoot).inert=false;
+      this._returnFocus?.focus({preventScroll:true});this._returnFocus=null;
+      this._schedule();
     }
-    _closeDialog(){if(this._dialog){if(this._dialog.parentNode?.id==='roomDock')this._dialog.parentNode.hidden=true;this._dialog.replaceChildren();this._dialog=null;}}
     async _save(data){
       if(!this._hass?.user?.is_admin){this._error('La edición requiere permisos de administrador.');return false;}
       try {this._state=await this._hass.callWS({type:`${DOMAIN}/save`,data,expected_revision:this._state.revision});this._render();return true;}
@@ -531,68 +738,123 @@
       const icon=config.icon?.trim()||room.icon;
       const temp=config.temperature||room.temperature;
       const humidity=config.humidity||room.humidity;
-      const entityList=roomPopupSelection(config,null);
-      this._dock(`<div class="roomTitle"><ha-icon icon="${esc(icon)}"></ha-icon><h2>${esc(title)}</h2><button class="iconbtn" id="room-close" aria-label="Cerrar"><ha-icon icon="mdi:close"></ha-icon></button></div><div id="room-content"><p class="muted">Cargando dispositivos…</p></div>`,false);
-      const dialog=this._dialog;
-      $('#room-close',dialog).onclick=()=>this._closeDialog();
-      // A room may include additional devices assigned to a HA area; no cloud dependency.
-      try {
-        if(!this._roomRegistry){
-          const [areas,entities,devices]=await Promise.all([
-            this._hass.callWS({type:'config/area_registry/list'}),
-            this._hass.callWS({type:'config/entity_registry/list'}),
-            this._hass.callWS({type:'config/device_registry/list'})
-          ]);
-          this._roomRegistry={areas,entities,devices};
-        }
-        entityList.splice(0,entityList.length,...roomPopupSelection(config,this._roomRegistry));
-      }catch(err){console.info('Casa 3D: registro de áreas no disponible; se usan entidades conocidas.',err);}
-      if(this._dialog!==dialog)return;
-      const all=uniq(entityList).filter(id=>this._hass?.states?.[id]);
-      const secondary=new Set(all.filter(id=>config.popup_roles?.[id]==='secondary'));
-      const primary=all.filter(id=>!secondary.has(id));
+      const visibleIds=registry=>usoDanieta.display(roomPopupSelection(config,registry),this._hass.states,config.popup_excluded||[],!!registry)
+        .filter(id=>!['scene.bano_pasillo_extractor','scene.bano_pasillo_extractor_cerrar','scene.bano_pasillo_extractor_10','scene.bano_pasillo_extractor_30'].includes(id));
+      const entityList=visibleIds(null);
+      this._openDialog(`<div class="roomTitle"><ha-icon icon="${esc(icon)}"></ha-icon><h2>${esc(title)}</h2><button class="iconbtn" id="room-close" aria-label="Cerrar"><ha-icon icon="mdi:close"></ha-icon></button></div><div id="room-content"><p class="muted">Cargando dispositivos…</p></div>`,false);
+      const dialog=this._dialog.querySelector('.modal');
+      dialog.classList.add('room');dialog.setAttribute('aria-label',title);
+      const shell=$('.shell',this.shadowRoot);
+      this._returnFocus=this.shadowRoot.activeElement;
+      while(this._returnFocus?.shadowRoot?.activeElement)this._returnFocus=this._returnFocus.shadowRoot.activeElement;
+      shell.inert=true;
+      const close=$('#room-close',dialog);
+      close.onclick=()=>this._closeDialog();
+      dialog.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();this._closeDialog()}};
+      close.focus({preventScroll:true});
+      const primary=entityList.filter(id=>![id,...Object.keys(config.popup_roles||{}).filter(x=>usoDanieta.key(x)===id)].some(x=>config.popup_roles?.[x]==='secondary'));
       const climates=primary.filter(id=>id.startsWith('climate.'));
-      const controls=primary.filter(id=>['light','switch','cover','fan','scene','script','button','automation','input_boolean'].includes(domainOf(id)));
-      const rest=all.filter(id=>!climates.includes(id)&&!controls.includes(id)&&id!==temp&&id!==humidity);
-      const read=(id)=>{
-        const st=this._stateOf(id);return st?`${esc(this._niceName(id))}: <b>${esc(st.state)}${esc(st.attributes?.unit_of_measurement||'')}</b>`:'';
+      const controls=primary.filter(id=>['light','switch','cover','fan','scene','script','button','automation','input_boolean','input_button'].includes(domainOf(id)));
+      const used=new Set([...controls,...climates,temp,humidity]);
+      const content=$('#room-content',dialog);
+      content.innerHTML='<div class="roomSummary"></div><div class="roomDevices"></div><div class="roomClimate" id="room-climate"></div><details><summary>Más de esta estancia</summary><div class="roomDevices extras"></div></details>';
+      const details=$('details',dialog),extras=$('.extras',dialog);
+      details.hidden=config.popup_auto_area===false&&!entityList.some(id=>!used.has(id));
+      let extraIds=entityList.filter(id=>!used.has(id)),pending=false,loaded=false;
+      const status=id=>{
+        const st=this._stateOf(id);
+        if(!st||st.state==='unavailable')return 'No disponible';
+        if(st.state==='unknown')return 'Sin lectura';
+        if(usoDanieta.lamp(id))return st.state==='on'?'Encendida':'Apagada';
+        if(domainOf(id)==='cover'){
+          const pos=st.attributes?.current_position;
+          const word=id.includes('awning')?{closed:'Recogido',open:'Extendido',opening:'Extendiendo',closing:'Recogiendo'}:{closed:'Cerrado',open:'Abierto',opening:'Abriendo',closing:'Cerrando'};
+          return (word[st.state]||st.state)+(Number.isFinite(pos)?' · '+pos+' %':'');
+        }
+        if(['scene','button','input_button','script'].includes(domainOf(id)))return 'Ejecutar';
+        return this._hass.formatEntityState?.(st)??st.state;
       };
-      const renderButton=id=>{
-        const s=this._stateOf(id);if(!s)return '';
-        const d=domainOf(id),active=['on','open','heat_cool'].includes(s.state);
-        const icon=s.attributes?.icon||({light:'mdi:lightbulb',switch:'mdi:toggle-switch',cover:'mdi:blinds',fan:'mdi:fan',scene:'mdi:palette',script:'mdi:play'}[d]||'mdi:widgets');
-        return `<div class="roomDevice"><button data-room-info="${esc(id)}" title="Detalles de ${esc(this._niceName(id))}"><ha-icon icon="${esc(icon)}"></ha-icon><span>${esc(this._niceName(id))}<small>${esc(s.state)}</small></span></button><button data-room-toggle="${esc(id)}" title="Activar o desactivar" class="${active?'on':''}">${d==='cover'?'⇅':'⏻'}</button></div>`;
+      const sync=(node,html)=>{if(node._html!==html){node.innerHTML=html;node._html=html}};
+      const paint=()=>{
+        const summary=[temp,humidity].filter(id=>this._stateOf(id)).map(id=>esc(status(id)));
+        const t=this._stateOf(room.climate)?.attributes?.current_temperature;
+        if(!temp&&t!=null)summary.push(esc(t)+' °C');
+        if(this._offline)summary.unshift('Sin conexión');
+        const bar=$('.roomSummary',dialog);
+        bar.hidden=!summary.length;
+        sync(bar,summary.join(' · '));
+        for(const id of controls){
+          const st=this._stateOf(id),d=domainOf(id);
+          let row=rows.get(id);
+          if(!row){
+            row=document.createElement('div');row.className='roomDevice';
+            row.innerHTML='<button><ha-icon></ha-icon><span><b></b><small></small></span></button><button></button>';
+            const [info,btn]=row.children;
+            info.dataset.roomInfo=id;btn.dataset.roomToggle=id;
+            info.onclick=()=>this._entityAction(id,'info');
+            btn.onclick=async()=>{
+              if(this._offline||btn.busy||btn.disabled)return;
+              btn.busy=true;btn.disabled=true;
+              try{await this._entityAction(id,'execute')}finally{btn.busy=false;if(dialog.isConnected)paint()}
+            };
+            $('.roomDevices',dialog).append(row);rows.set(id,row);
+          }
+          if(row.state===st&&row.offline===this._offline&&row.busy===row.lastElementChild.busy)continue;
+          row.state=st;row.offline=this._offline;
+          const btn=row.lastElementChild;
+          row.busy=btn.busy;
+          $('b',row).textContent=this._niceName(id);$('small',row).textContent=status(id);
+          $('ha-icon',row).setAttribute('icon',usoDanieta.lamp(id)?'mdi:lightbulb':st?.attributes?.icon||({light:'mdi:lightbulb',switch:'mdi:toggle-switch',cover:'mdi:blinds',fan:'mdi:fan',scene:'mdi:palette'}[d]||'mdi:play'));
+          btn.disabled=!!(btn.busy||this._offline||!st||st.state==='unavailable'||(usoDanieta.lamp(id)&&!['on','off'].includes(st.state))||(d==='cover'&&['unknown','opening','closing'].includes(st.state)));
+          btn.classList.toggle('on',['open','on'].includes(st?.state));
+          const run=['scene','button','input_button','automation','script'].includes(d);
+          const verb=id.includes('awning')?(st?.state==='open'?'Recoger':'Extender'):(st?.state==='open'?'Cerrar':'Abrir');
+          btn.textContent=btn.disabled&&!btn.busy&&!run?'—':d==='cover'?verb:run?'▶':usoDanieta.lamp(id)?(st?.state==='on'?'Apagar':'Encender'):'⏻';
+          btn.classList.toggle('verbal',d==='cover'||!!usoDanieta.lamp(id));
+          btn.setAttribute('aria-label',(d==='cover'?verb+' ':run?'Ejecutar ':usoDanieta.lamp(id)?btn.textContent+' ':'Alternar ')+this._niceName(id));
+        }
+        if(details.open)sync(extras,extraIds.filter(id=>this._stateOf(id)).map(id=>'<button class="roomExtra" data-room-info="'+esc(id)+'">'+esc(this._niceName(id))+' · '+esc(status(id))+'</button>').join('')||(pending?'Cargando…':'Sin otros dispositivos'));
+        for(const el of dialog.querySelectorAll('#room-climate,danieta-roomba'))el.inert=!!this._offline;
       };
-      const summary=[temp,humidity].filter(Boolean).map(id=>read(id)).filter(Boolean);
-      if(!temp&&room.climate){const t=this._stateOf(room.climate)?.attributes?.current_temperature;if(t!==undefined)summary.push(`Temperatura: <b>${esc(t)} °C</b>`);}
-      $('#room-content',dialog).innerHTML=`<div class="roomSummary">${summary.join(' <span class="sep">·</span> ')||'<span class="muted">Sin sensores ambientales</span>'}</div>
-        ${controls.length?`<h3>Dispositivos</h3><div class="roomDevices">${controls.map(renderButton).join('')}</div>`:''}
-        ${climates.length?'<h3>Climatización</h3><div class="roomClimate" id="room-climate"></div>':''}
-        ${rest.length?`<h3>Dispositivos secundarios y otros sensores</h3><div class="roomDevices">${rest.map(id=>`<button class="roomExtra" data-room-info="${esc(id)}">${read(id)}</button>`).join('')}</div>`:''}
-        ${!all.length?'<p class="muted">Todavía no hay dispositivos seleccionados. Abre «Editar plano» para añadirlos desde el editor de la habitación.</p>':''}`;
+      const rows=new Map();
+      this._updateRoom=paint;paint();
+      extras.onclick=e=>{const b=e.target.closest('[data-room-info]');if(b)this._entityAction(b.dataset.roomInfo,'info')};
+      details.ontoggle=async()=>{
+        if(!details.open||pending)return;
+        if(loaded||config.popup_auto_area===false||this._offline){paint();return}
+        pending=true;paint();
+        try{
+          if(!this._roomRegistry){
+            const [areas,entities,devices]=await Promise.all(['area','entity','device'].map(k=>this._hass.callWS({type:'config/'+k+'_registry/list'})));
+            if(!dialog.isConnected)return;
+            this._roomRegistry={areas,entities,devices};
+          }
+          extraIds=visibleIds(this._roomRegistry).filter(id=>!used.has(id));loaded=true;
+        }catch{if(dialog.isConnected)extras._html=null}
+        finally{pending=false;if(dialog.isConnected){paint();if(!loaded)extras.append(' No se pudo consultar el área. Vuelve a desplegar para reintentar.')}}
+      };
       const area=nativeRoom(this._hass,config.room);
       if(area&&customElements.get('danieta-roomba')){
         const card=document.createElement('danieta-roomba');
         card.setConfig({area});card.hass=this._hass;
-        $('.roomSummary',dialog).after(card);
+        details.before(card);card.inert=!!this._offline;
       }
-      dialog.querySelectorAll('[data-room-info]').forEach(b=>b.onclick=()=>this._entityAction(b.dataset.roomInfo,'info'));
-      dialog.querySelectorAll('[data-room-toggle]').forEach(b=>b.onclick=async()=>{await this._entityAction(b.dataset.roomToggle,'execute');await this._openRoom(config);});
       if(climates.length){
+        const holder=$('#room-climate',dialog);
         try{
           const helpers=await window.loadCardHelpers();
-          if(this._dialog!==dialog)return;
-          const holder=$('#room-climate',dialog);
+          if(!dialog.isConnected)return;
           for(const id of climates){
-            const el=helpers.createCardElement({type:'thermostat',entity:id,name:this._niceName(id)});
+            const el=helpers.createCardElement({type:'tile',entity:id,name:this._niceName(id),features:[{type:'target-temperature'},{type:'climate-hvac-modes'}]});
             el.hass=this._hass;holder.appendChild(el);
           }
-        }catch(err){console.warn('Casa 3D: no se pudo cargar tarjeta de termostato',err);}
+        }catch{holder.replaceChildren(...climates.map(id=>{const b=document.createElement('button');b.textContent=this._niceName(id);b.onclick=()=>this._entityAction(id,'info');return b}))}
       }
     }
-
     async _editFloor(){
       if(!this._hass?.user?.is_admin){this._error('Se requiere una cuenta administradora.');return;}
+      try{await ensureStudio()}catch{this._error('No se pudo cargar Picture Studio. Vuelve a intentarlo.');return}
+      if(!this.isConnected||!this._hass?.user?.is_admin||this.picker)return
       const cls=customElements.get('picture-studio');
       if(!cls?.getConfigElement){this._error('El editor de Picture Studio no está disponible.');return;}
       this._openDialog(`<h2>Editar plano · Arrastrar y soltar</h2>
@@ -633,8 +895,10 @@
         if(await this._save(state))this._closeDialog();
       };
     }
-    _configure(){
+    async _configure(){
       if(!this._hass?.user?.is_admin){this._error('La edición requiere permisos de administrador.');return;}
+      await Promise.all([this._fetchGroups(),this._fetchCollections()]);
+      if(!this.isConnected||this._dialog||!this._state||!this._hass?.user?.is_admin)return;
       this._openDialog(`<h2>Configurar barra lateral</h2><p class="muted">Crea perfiles y añade widgets. Puedes ordenar mediante ↑ y ↓. La configuración se guarda localmente en Home Assistant; no modifica el gestor Android.</p><div id="cfg-content"></div><div class="row end"><button id="cfg-close">Cerrar</button><button class="active" id="cfg-save">Guardar configuración</button></div>`);
       const root=this._dialog;let draft=copy(this._state);
       let selected=this._view;
@@ -693,7 +957,7 @@
     constructor(){super();this.attachShadow({mode:'open'});}
     setConfig(config){this.config={...config};this._render();}
     set hass(h){this._hass=h;}
-    _render(){if(!this.shadowRoot)return;this.shadowRoot.innerHTML=`<style>label{display:block;margin:10px 0}input{display:block;width:100%;padding:8px;box-sizing:border-box}</style><p>El plano y los widgets se editan desde los botones del propio dashboard. Aquí solo se ajustan las dimensiones.</p><label>Relación de aspecto del PNG (ancho/alto)<input id="ratio" type="number" step="0.00001" min="0.4" max="3" value="${Number(this.config.image_ratio)||1.328125}"></label><label>Ancho mínimo de la barra lateral en píxeles<input id="min" type="number" min="220" max="700" value="${Number(this.config.min_sidebar_width)||290}"></label><label>Margen inferior (px)<input id="gap" type="number" min="0" max="90" value="${Number(this.config.bottom_gap)||12}"></label>`;
+    _render(){if(!this.shadowRoot)return;this.shadowRoot.innerHTML=`<style>label{display:block;margin:10px 0}input{display:block;width:100%;padding:8px;box-sizing:border-box}${danietaVisual7}</style><p>El plano y los widgets se editan desde los botones del propio dashboard. Aquí solo se ajustan las dimensiones.</p><label>Relación de aspecto del PNG (ancho/alto)<input id="ratio" type="number" step="0.00001" min="0.4" max="3" value="${Number(this.config.image_ratio)||1.328125}"></label><label>Ancho mínimo de la barra lateral en píxeles<input id="min" type="number" min="220" max="700" value="${Number(this.config.min_sidebar_width)||290}"></label><label>Margen inferior (px)<input id="gap" type="number" min="0" max="90" value="${Number(this.config.bottom_gap)||12}"></label>`;
       this.shadowRoot.querySelectorAll('input').forEach(n=>n.addEventListener('change',()=>{
         const config={...this.config,image_ratio:Number(this.shadowRoot.querySelector('#ratio').value),min_sidebar_width:Number(this.shadowRoot.querySelector('#min').value),bottom_gap:Number(this.shadowRoot.querySelector('#gap').value)};
         this.dispatchEvent(new CustomEvent('config-changed',{detail:{config},bubbles:true,composed:true}));

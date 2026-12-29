@@ -1,5 +1,46 @@
+const danietaVisual7="ha-card{--ha-card-border-radius:18px;--ha-card-box-shadow:none}ha-card h2{font-weight:650;letter-spacing:-.02em;line-height:1.25}ha-card h3{line-height:1.35;font-weight:600}ha-card :where(input:not([type=checkbox],[type=radio],[type=range],[type=color]),select,textarea){border-radius:11px;max-width:100%;box-sizing:border-box}ha-card :where(button.primary,button[type=submit]){border-radius:12px;min-height:42px;font-weight:600}:is(button,a[href],input,select,textarea,summary,[tabindex]):focus-visible{outline:3px solid var(--primary-color,#008980);outline-offset:2px}:host{--d-sea:color-mix(in srgb,#139995 58%,var(--primary-text-color,#162d39));--d-paper:var(--card-background-color,#fff);--d-edge:var(--divider-color,#dce5eb);--d-tint:color-mix(in srgb,#17aba0 12%,var(--d-paper));--primary-color:var(--d-sea);--ha-card-border-radius:18px;--ha-card-box-shadow:none;--ha-card-border-color:var(--d-edge);}ha-card{border-radius:18px}ha-card h2,ha-card h3{letter-spacing:-.02em}ha-card h2{font-size:20px}ha-card :is(button.primary,button[type=submit]):not(:disabled){background:#096b67;color:white;border:1px solid transparent}ha-card :is(button.primary,button[type=submit]):not(:disabled):hover{background:#064f4c}ha-card input[type=checkbox]{accent-color:#08756e}ha-card :is(.panel,.row.card,article.card){border-radius:16px}ha-card :is(summary,.muted,small){line-height:1.45}:host{--accent:var(--d-sea)}nav button.active{background:var(--d-tint);border-radius:12px 12px 0 0}";
+// Los identificadores de servicio no se migran. Se agrupan únicamente pares verificados.
+const usoDanieta=(()=>{
+  const lights={"light.salon_lampara": "switch.salon_lampara_enchufe", "light.salon_lamparita": "switch.salon_lamparita_enchufe", "light.comedor": "switch.comedor_comedor_interruptor_1", "light.cocina_1": "switch.cocina_zona_cocina_interruptor_1", "light.cocina_2": "switch.cocina_zona_cocina_interruptor_2", "light.terraza": "switch.terraza_terraza_interruptor_1", "light.bano_pasillo_1": "switch.bano_pasillo_bano_pasillo_interruptor_1", "light.bano_pasillo_2": "switch.bano_pasillo_bano_pasillo_interruptor_2", "light.bano_habitacion_espejo": "switch.bano_habitacion_espejo_bano_interruptor_1"}, names={"switch.salon_lampara_enchufe": "L\u00e1mpara", "switch.salon_lamparita_enchufe": "Lamparita", "switch.comedor_comedor_interruptor_1": "Comedor", "switch.cocina_zona_cocina_interruptor_1": "Cocina 1", "switch.cocina_zona_cocina_interruptor_2": "Cocina 2", "switch.terraza_terraza_interruptor_1": "Terraza", "switch.bano_pasillo_bano_pasillo_interruptor_1": "Ba\u00f1o pasillo 1", "switch.bano_pasillo_bano_pasillo_interruptor_2": "Ba\u00f1o pasillo 2", "switch.bano_habitacion_espejo_bano_interruptor_1": "Espejo"};
+  const old=new Set(['light.salon_lampara_enchufe','light.salon_lampara_enchufe_2',
+    'switch.salon_lampara_enchufe_cloud','switch.salon_lamparita_enchufe_cloud']);
+  const paired={...lights,'switch.comedor_comedor':lights['light.comedor'],
+    'cover.bano_pasillo_extractor_bano_cortina':'cover.extractor_bano'};
+  for(const name of ['lampara','lamparita']){
+    for(const key of ['potencia','tension','intensidad_de_corriente']){
+      const base='sensor.salon_'+name+'_'+key;
+      paired[base+'_2']=base;
+    }
+  }
+  const key=id=>paired[id]||id;
+  const lamp=id=>names[key(id)];
+  const group='light.salon_lamparas';
+  function display(ids,states,excluded=[],automatic=false){
+    const omit=new Set(excluded.map(key)), result=new Map();
+    for(const id of ids){
+      if(typeof id!=='string'||old.has(id)||omit.has(key(id)))continue;
+      if(automatic&&(id===group||/^switch\.bicho_|^scene\.bano_pasillo_extractor(?:_10|_30|_cerrar)?$|_(bloqueo_infantil|proteccion_contra_las_heladas)$/.test(id)))continue;
+      const k=key(id);
+      if(id==='cover.bano_pasillo_extractor_bano_cortina'&&!states[k])continue;
+      const native=states[k];
+      const chosen=native?k:id;
+      if(!result.has(k)||id===k)result.set(k,chosen);
+    }
+    return [...result.values()];
+  }
+  function choices(rows,selected=[],excludeSelected=false){
+    const fixed=new Set(selected), taken=new Set(selected.map(key)), ids=new Set(rows.map(r=>r.entity_id));
+    return rows.filter(({entity_id:id})=>{
+      if(fixed.has(id))return !excludeSelected;
+      if(old.has(id)||taken.has(key(id))||id===group)return false;
+      return id===key(id)||!ids.has(key(id));
+    }).map(r=>lamp(r.entity_id)?{...r,name:lamp(r.entity_id)}:r);
+  }
+  return {key,lamp,display,choices};
+})();
+
 /* Programador v1.2.1: climatización, iconos y botones nativos. */
-import '/local/programador-card.js?v=1.4.1';
+import '/local/programador-card.js?v=1.4.2';
 const Base = customElements.get('programador-card');
 if (!Base) throw new Error('Programador v1.1.1 no está disponible');
 const GENERAL = 'climatizacion_general';
@@ -102,6 +143,9 @@ class ProgramadorCardV2 extends Base {
     return `<div class="action-row"><div class="action-top"><b>${i+1}. Climatización general</b>${this.rowButtons(i)}</div><div class="two"><label>¿Qué tipo?<select data-ai="${i}" data-field="type">${option(true)}${[['light','Luces'],['climate','Clima'],['fan','Ventiladores'],['cover','Persianas y toldos'],['switch','Interruptores'],['script','Scripts'],['scene','Escenas']].map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label><label>¿Qué deben hacer?<select data-ai="${i}" data-field="operation">${Object.entries(ACTIONS).map(([v,l])=>`<option value="${v}" ${v===a.operation?'selected':''}>${l[0]}</option>`).join('')}</select></label></div><div class="dynamic-summary"><b>${esc(spec[0])} · ${spec[2]}</b><span>Usa las consignas y los termostatos definidos en Climatización.</span><small>La acción se bloquea automáticamente si no corresponde a la estación activa.</small></div></div>`;
   }
   renderTargetPicker(action,i,entities){
+    if(action.type==='light'&&['entities','all'].includes(action.target.mode)){
+      entities=usoDanieta.choices(entities,action.target.mode==='entities'?(action.target.entity_ids||[]):[]);
+    }
     if(action.type==='scene'&&action.target.mode==='entities'){
       const selected=new Set(action.target.entity_ids||[]);
       entities=entities.filter(e=>!LEGACY.has(e.entity_id)||selected.has(e.entity_id));
@@ -162,6 +206,6 @@ class ProgramadorCardV2 extends Base {
     };
     attach();loadNativePicker().then(attach);customElements.whenDefined('ha-icon-picker').then(attach);
   }
-  styles(){return super.styles()+`<style>.pg-icon-field{min-width:0}.pg-icon-current{display:flex;align-items:center;gap:12px}.pg-icon-current ha-icon{--mdc-icon-size:32px;color:var(--primary-color);flex:none}.pg-icon-current input{min-width:0}#pg-native-picker{margin-top:8px}#pg-icon-catalog{margin-top:10px}#pg-icon-catalog summary{cursor:pointer;color:var(--primary-color);font-weight:600;padding:8px 0}.pg-icon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:7px;max-height:300px;overflow:auto;margin-top:8px}.pg-icon-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:9px 5px;text-align:center}.pg-icon-grid ha-icon{--mdc-icon-size:25px;color:var(--primary-color)}.pg-icon-grid span{font-size:11px;overflow-wrap:anywhere}</style>`;}
+  styles(){return super.styles()+`<style>.pg-icon-field{min-width:0}.pg-icon-current{display:flex;align-items:center;gap:12px}.pg-icon-current ha-icon{--mdc-icon-size:32px;color:var(--primary-color);flex:none}.pg-icon-current input{min-width:0}#pg-native-picker{margin-top:8px}#pg-icon-catalog{margin-top:10px}#pg-icon-catalog summary{cursor:pointer;color:var(--primary-color);font-weight:600;padding:8px 0}.pg-icon-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:7px;max-height:300px;overflow:auto;margin-top:8px}.pg-icon-grid button{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;padding:9px 5px;text-align:center}.pg-icon-grid ha-icon{--mdc-icon-size:25px;color:var(--primary-color)}.pg-icon-grid span{font-size:11px;overflow-wrap:anywhere}${danietaVisual7}</style>`;}
 }
 if(!customElements.get('programador-card-v2'))customElements.define('programador-card-v2',ProgramadorCardV2);

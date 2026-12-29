@@ -158,27 +158,29 @@ template:
         state_class: measurement
         unit_of_measurement: "W"
         availability: >
-          {% set sensores = states.sensor
-             | selectattr('attributes.device_class', 'defined')
-             | selectattr('attributes.device_class', 'eq', 'power')
-             | rejectattr('entity_id', 'eq',
-                 'sensor.casa_potencia_monitorizada')
-             | list %}
-          {{ sensores | count > 0
-             and (sensores | map(attribute='state')
-             | select('is_number') | list | count)
-             == (sensores | count) }}
+          {% set ns = namespace(w=[], missing=[]) %}
+          {% for id in ['sensor.salon_lampara_potencia', 'sensor.salon_lamparita_potencia', 'sensor.bano_habitacion_espejo_bano_potencia'] %}
+            {% set fallback = id ~ '_2' if id in ['sensor.salon_lampara_potencia', 'sensor.salon_lamparita_potencia'] else id %}
+            {% set src = id if is_number(states(id)) and state_attr(id,'unit_of_measurement') == 'W' else fallback %}
+            {% if is_number(states(src)) and state_attr(src,'unit_of_measurement') == 'W' %}
+              {% set ns.w = ns.w + [states(src)|float] %}
+            {% else %}
+              {% set ns.missing = ns.missing + [id] %}
+            {% endif %}
+          {% endfor %}
+          {{ not ns.missing }}
         state: >
-          {{ states.sensor
-             | selectattr('attributes.device_class', 'defined')
-             | selectattr('attributes.device_class', 'eq', 'power')
-             | selectattr('attributes.unit_of_measurement', 'defined')
-             | selectattr('attributes.unit_of_measurement', 'eq', 'W')
-             | rejectattr('entity_id', 'eq',
-                 'sensor.casa_potencia_monitorizada')
-             | map(attribute='state')
-             | select('is_number')
-             | map('float') | sum | round(2) }}
+          {% set ns = namespace(w=[], missing=[]) %}
+          {% for id in ['sensor.salon_lampara_potencia', 'sensor.salon_lamparita_potencia', 'sensor.bano_habitacion_espejo_bano_potencia'] %}
+            {% set fallback = id ~ '_2' if id in ['sensor.salon_lampara_potencia', 'sensor.salon_lamparita_potencia'] else id %}
+            {% set src = id if is_number(states(id)) and state_attr(id,'unit_of_measurement') == 'W' else fallback %}
+            {% if is_number(states(src)) and state_attr(src,'unit_of_measurement') == 'W' %}
+              {% set ns.w = ns.w + [states(src)|float] %}
+            {% else %}
+              {% set ns.missing = ns.missing + [id] %}
+            {% endif %}
+          {% endfor %}
+          {{ (ns.w|sum|round(2)) if not ns.missing else none }}
 
       - name: "Casa coste electricidad hoy"
         unique_id: casa_coste_electricidad_hoy

@@ -32,7 +32,112 @@ class VacationController:
     @property
     def data(self):
         return self.m.store.data.setdefault('vacation', {'phase':'inactive','config':{},'snapshots':{},'done':{},'issues':{}})
-    def public(self): return dict(deepcopy(self.data), roomba_supported=True, roomba_first_supported=True, climate_split=True)
+    def public(self):
+        d = deepcopy(self.data)
+        d.pop("past_windows", None)
+        d.update(roomba_supported=True, roomba_first_supported=True, climate_split=True,
+                 periods_supported=True, revision=d.get("revision", "initial"),
+                 period_id=d.get("period_id", "original"), upcoming=d.get("upcoming", []))
+        return d
+
+    def _plans(self):
+        d = self.data
+        plans = list(d.get("upcoming", []))
+        if d["phase"] != "inactive":
+            plans.insert(0, {"id": d.get("period_id", "original"), "config": d["config"]})
+        return plans
+
+    def _schedule(self, plans, preserve=False):
+        """Install the next plan with a clean runtime only after restoration finishes."""
+        d = self.data
+        if preserve:
+            d["upcoming"] = plans
+            return
+        past = list(d.get("past_windows", []))
+        if d["phase"] == "inactive" and d.get("actual_end") and not d.get("cancelled"):
+            c = d["config"]
+            past.append({**{k:c.get(k, []) for k in ("categories","suspended")},
+                         "start":c["start"], "end":d["actual_end"]})
+        if plans:
+            head, *rest = plans
+            d.clear()
+            d.update(phase="scheduled", period_id=head["id"], config=head["config"],
+                     upcoming=rest, snapshots={}, done={}, issues={}, retry_after={},
+                     actual_end=None, return_deadline=None, cancelled=False, past_windows=past[-64:])
+        else:
+            d.update(phase="inactive", upcoming=[], cancelled=True)
+        d["revision"] = uuid4().hex
+
+    async def _edit_period(self, op, c, modern=False):
+        d = self.data
+        if c.get("_revision") != d.get("revision", "initial"):
+            raise ValidationError("Los viajes han cambiado. Actualiza la lista antes de continuar.")
+        before = deepcopy(d)
+        ident = c.get("_period")
+        plans = self._plans()
+        selected = next((p for p in plans if p["id"] == ident), None)
+        create = ident == "new" and op == "save"
+        if not selected and not create:
+            raise ValidationError("Ese viaje ya no está disponible. Actualiza la lista.")
+        running = self.active()
+        current = bool(selected and selected is plans[0] and running)
+        if op == "return":
+            if not current or d["phase"] == "returning":
+                raise ValidationError("Solo se puede terminar el viaje activo")
+            d["phase"] = "returning"
+            d["return_deadline"] = (now()+timedelta(minutes=15)).isoformat()
+        elif op == "cancel":
+            if current:
+                raise ValidationError("Usa Regresar ahora para finalizar vacaciones activas")
+            self._schedule([p for p in plans if p is not selected and not (running and p is plans[0])], running)
+        elif op == "save":
+            cfg = self.validate(c, current=current)
+            start, end = parse(cfg["start"]), parse(cfg["end"])
+            if not current and self.active() and start <= now():
+                raise ValidationError("El nuevo viaje debe empezar después del regreso actual")
+            for p in plans:
+                other = p["config"]
+                if p is not selected and start < parse(other["end"]) and parse(other["start"]) < end:
+                    raise ValidationError("Las fechas se solapan con «" + other["name"] + "». Revisa la salida y el regreso.")
+            if current:
+                self._update_active(cfg)
+            else:
+                if create:
+                    ident = uuid4().hex
+                pending = [p for p in plans if p is not selected and not (running and p is plans[0])]
+                pending.append({"id":ident, "config":cfg})
+                pending.sort(key=lambda p:parse(p["config"]["start"]))
+                self._schedule(pending, running)
+        else:
+            raise ValidationError("Operación desconocida")
+        if modern:
+            d["multi_enabled"] = True
+        d["revision"] = uuid4().hex
+        try:
+            await self.m.store.async_save()
+        except Exception as exc:
+            d.clear()
+            d.update(before)
+            raise ValidationError("No se pudo guardar la programación. Comprueba el almacenamiento.") from exc
+        self.publish()
+        if op == "cancel":
+            await self.log("Plan", "Programación cancelada · " + selected["config"]["name"])
+        return dict(self.public(), selected_period=ident if op=="save" else None)
+
+    async def tick(self):
+        # A restart can leave an inactive head or several already expired trips.
+        while True:
+            d = self.data
+            if d["phase"] != "inactive":
+                await self._tick_current()
+            if d["phase"] != "inactive" or not d.get("upcoming"):
+                return
+            self._schedule(d["upcoming"])
+            d["multi_enabled"] = True
+            await self.m.store.async_save()
+            self.publish()
+
+
     def active(self):
         d=self.data
         if d['phase'] in ('active','preparing','returning'): return True
@@ -45,9 +150,18 @@ class VacationController:
         if active and (scope=='normal' or a['id'] in c.get('suspended',[]) or a.get('category','') in c.get('categories',[])): return 'Suspendida por vacaciones'
         return None
     def historical_block(self,a,scheduled_for):
-        c=self.data["config"]
-        if not self.data.get('cancelled') and c.get("start") and c.get("end") and parse(c["start"])<=parse(scheduled_for)<parse(self.data.get('actual_end') or c["end"]):
-            if a.get("scope")=="normal" or a["id"] in c.get("suspended",[]) or a.get("category", "") in c.get("categories",[]): return "Recuperación omitida: periodo de vacaciones"
+        d = self.data
+        periods = list(d.get("past_windows", []))
+        if not d.get("cancelled") and d["config"].get("start"):
+            c = d["config"]
+            periods.append(dict(c, end=d.get("actual_end") or c["end"]))
+        periods.extend(p["config"] for p in d.get("upcoming", []))
+        t = parse(scheduled_for)
+        for c in periods:
+            if parse(c["start"]) <= t < parse(c["end"]) and (
+                a.get("scope")=="normal" or a["id"] in c.get("suspended",[]) or
+                a.get("category","") in c.get("categories",[])):
+                return "Recuperación omitida: periodo de vacaciones"
         return None
     def target_block(self,a,e):
         reason=self.block(a)
@@ -61,8 +175,8 @@ class VacationController:
         return sorted(s.entity_id for s in self.hass.states.async_all("switch")
                       if s.entity_id.startswith("switch.bicho_schedule_hh_"))
 
-    def robot_config(self, c, start, end, seen):
-        old = self.data["config"].get("roomba", {})
+    def robot_config(self, c, start, end, seen, current):
+        old = self.data["config"].get("roomba", {}) if current else {}
         if "roomba" not in c and any(old.get(k) for k in ("pause", "arrival", "regular")):
             raise ValidationError("Actualiza el panel antes de guardar los ajustes de Roomba")
         raw = c.get("roomba", {})
@@ -71,9 +185,9 @@ class VacationController:
         pause = raw.get("pause", False)
         if type(pause) is not bool:
             raise ValidationError("Roomba · pausa inválida")
-        if self.active() and pause != old.get("pause", False):
+        if current and pause != old.get("pause", False):
             raise ValidationError("Roomba · la pausa se fija antes de salir")
-        ids = old.get("ids", []) if self.active() else self.schedules() if pause else []
+        ids = old.get("ids", []) if current else self.schedules() if pause else []
         if pause and not ids:
             raise ValidationError("Roomba · no se encuentran los horarios habituales")
         if seen.intersection(ids):
@@ -83,7 +197,7 @@ class VacationController:
         items = sensor.attributes.get("items", {}) if sensor else {}
         for key in ("regular", "arrival"):
             fav = raw.get(key, "")
-            if not isinstance(fav, str) or (fav and (not self.active() or fav != old.get(key)) and
+            if not isinstance(fav, str) or (fav and (not current or fav != old.get(key)) and
                     not items.get(fav, {}).get("available")):
                 raise ValidationError("Roomba · selecciona un favorito disponible")
             result[key] = fav
@@ -91,13 +205,13 @@ class VacationController:
             days, hour = raw.get("days"), raw.get("hour")
             if type(days) is not int or not 1 <= days <= 365 or not isinstance(hour, str) or not re.fullmatch(r"(?:[01][0-9]|2[0-3]):[0-5][0-9]", hour):
                 raise ValidationError("Roomba · indica entre 1 y 365 días y una hora válida")
-            first = raw.get("first", old.get("first", "interval") if self.active() else "interval")
+            first = raw.get("first", old.get("first", "interval") if current else "interval")
             if first not in ("today", "tomorrow", "interval"):
                 raise ValidationError("Roomba · selecciona cuándo hacer la primera limpieza")
             result.update(days=days, hour=hour, first=first)
             if first != "interval":
                 # Only reuse a date computed by the server, never a client-supplied anchor.
-                if self.active() and first == old.get("first") and old.get("first_date"):
+                if current and first == old.get("first") and old.get("first_date"):
                     result["first_date"] = old["first_date"]
                 else:
                     earliest = dt_util.as_local(max(start, now()))
@@ -180,11 +294,11 @@ class VacationController:
             label = sensor.attributes.get("items", {}).get(fav, {}).get("name") if sensor else None
             await self.log(key, "Orden enviada · " + (label or "Favorito"))
 
-    def validate(self,c):
+    def validate(self,c, current=False):
         start,end=parse(c['start']),parse(c['end']); lead=float(c.get('lead',6))
         if not start<end or end<=now() or not 0<=lead<=168: raise ValidationError('Fechas o antelación inválidas (0–168 h)')
         devices=[]; seen=set(); inv={e['entity_id']:e for e in self.m.inventory.entities()}
-        previous = self.data['config']
+        previous = self.data['config'] if current else {}
         split = 'climate_off' in c or 'climate_on' in c
         if not split and 'climate_on' in previous:
             raise ValidationError('Actualiza la tarjeta de Vacaciones antes de guardar')
@@ -206,7 +320,7 @@ class VacationController:
                 if cap in item['capabilities'] and type(v) in (int,float) and 0<=v<=100: return v
                 raise ValidationError('Valor no compatible: '+e)
             devices.append({'entity':e,'kind':kind,'mode':mode,'finish':finish,'value':check(val),'final':check(final) if finish=='specific' else val})
-        return {'roomba':self.robot_config(c,start,end,seen),'name':str(c.get('name','Vacaciones'))[:100],'start':start.isoformat(),'end':end.isoformat(),'lead':lead,'climate':climate,**({'climate_off':off,'climate_on':on} if split else {}),'lights_off':bool(c.get('lights_off',False)), 'devices':devices,'suspended':[str(x) for x in c.get('suspended',[])], 'categories':[str(x) for x in c.get('categories',[])]}
+        return {'roomba':self.robot_config(c,start,end,seen,current),'name':str(c.get('name','Vacaciones'))[:100],'start':start.isoformat(),'end':end.isoformat(),'lead':lead,'climate':climate,**({'climate_off':off,'climate_on':on} if split else {}),'lights_off':bool(c.get('lights_off',False)), 'devices':devices,'suspended':[str(x) for x in c.get('suspended',[])], 'categories':[str(x) for x in c.get('categories',[])]}
     async def command(self,op,c):
         async with self.lock:
             d=self.data
@@ -214,37 +328,32 @@ class VacationController:
                 a=self.m.store.automation(c.get('id')); scope=c.get('scope')
                 if a is None or scope not in ('always','normal','vacation'): raise ValidationError('Automatización o ámbito inválido')
                 a['scope']=scope; await self.m.store.async_save(); self.m._notify('scope'); return self.public()
-            if op=='save':
-                cfg=self.validate(c)
-                if self.active():
-                    # No change of device policy during an active period: preserves original snapshots.
-                    if departure(cfg)!=departure(d['config']):
-                        raise ValidationError('El apagado de salida se fija antes de iniciar las vacaciones')
-                    if d['done'].get('climate_on') and not arrival(cfg):
-                        raise ValidationError('El encendido de regreso ya se ha realizado')
-                    for key in ('devices','lights_off','start'):
-                        if cfg[key]!=d['config'][key]: raise ValidationError('Durante vacaciones solo se pueden cambiar regreso, antelación y suspensión')
-                    if d['phase']=='returning': raise ValidationError('El regreso ya está en ejecución')
-                    d['config']=cfg
-                    if not arrival(cfg):
-                        d['issues'].pop('climate_on',None)
-                        d.setdefault('retry_after',{}).pop('climate_on',None)
-                    if d['phase']=='preparing' and (not arrival(cfg) or now()<preparation(cfg)) and not d['done'].get('climate_on'):
-                        d['phase']='active'
-                else:
-                    d.pop('light_batch', None)
-                    d.update(phase='scheduled',config=cfg,snapshots={},done={},issues={},retry_after={},return_deadline=None,cancelled=False,actual_end=None)
-            elif op=='cancel':
-                if self.active(): raise ValidationError('Usa Regresar ahora para finalizar vacaciones activas')
-                d['phase']='inactive'; d['cancelled']=True
-                await self.log('Plan','Programación cancelada')
-            elif op=='return':
-                if not self.active(): raise ValidationError('No hay vacaciones activas')
-                d['phase']='returning'; d['return_deadline']=(now()+timedelta(minutes=15)).isoformat()
-            else: raise ValidationError('Operación desconocida')
-            await self.m.store.async_save()
-            self.publish()
-        return self.public()
+            if op in ('period_save','period_return','period_cancel'):
+                return await self._edit_period(op[7:], c, modern=True)
+            if d.get('upcoming') or d.get('multi_enabled'):
+                raise ValidationError('Actualiza la tarjeta para gestionar varios viajes')
+            # Allow the old card to keep managing its original single plan.
+            legacy = dict(c, _period='new' if d['phase']=='inactive' else d.get('period_id','original'), _revision=d.get('revision','initial'), _legacy=True)
+            result = await self._edit_period(op, legacy)
+            return result
+
+    def _update_active(self, cfg):
+        d = self.data
+        # No change of device policy during an active period: preserves original snapshots.
+        if departure(cfg)!=departure(d['config']):
+            raise ValidationError('El apagado de salida se fija antes de iniciar las vacaciones')
+        if d['done'].get('climate_on') and not arrival(cfg):
+            raise ValidationError('El encendido de regreso ya se ha realizado')
+        for key in ('devices','lights_off','start'):
+            if cfg[key]!=d['config'][key]: raise ValidationError('Durante vacaciones solo se pueden cambiar regreso, antelación y suspensión')
+        if d['phase']=='returning': raise ValidationError('El regreso ya está en ejecución')
+        d['config']=cfg
+        if not arrival(cfg):
+            d['issues'].pop('climate_on',None)
+            d.setdefault('retry_after',{}).pop('climate_on',None)
+        if d['phase']=='preparing' and (not arrival(cfg) or now()<preparation(cfg)) and not d['done'].get('climate_on'):
+            d['phase']='active'
+
     def publish(self):
         d=self.data; c=d['config']; self.hass.states.async_set('sensor.programador_vacaciones',d['phase'],{'friendly_name':'Modo Vacaciones','icon':'mdi:beach','regreso':c.get('end'),'preparacion':preparation(c).isoformat() if c.get('end') and arrival(c) else None,'incidencias':len(d['issues'])})
     async def start(self):
@@ -260,7 +369,7 @@ class VacationController:
             except Exception: _LOGGER.exception('Error modo vacaciones')
             await asyncio.sleep(10)
     async def log(self,key,msg,error=False):
-        await self.m.store.async_add_history({'id':uuid4().hex,'automation_id':'vacation','automation_name':'Modo vacaciones','source':'vacation','status':'error' if error else 'completed','started_at':now().isoformat(),'message':key+': '+msg})
+        await self.m.store.async_add_history({'id':uuid4().hex,'automation_id':'vacation','automation_name':'Modo vacaciones','source':'vacation','status':'error' if error else 'completed','started_at':now().isoformat(),'message':self.data['config'].get('name','Vacaciones')+' · '+key+': '+msg})
     async def attempt(self,key,fn):
         d=self.data
         retry=d.setdefault('retry_after',{})
@@ -398,7 +507,7 @@ class VacationController:
             d['done']['lights_off'] = True  # finished, failures remain in issues
             await self.m.store.async_save()
 
-    async def tick(self):
+    async def _tick_current(self):
         d=self.data;c=d['config'];phase=d['phase']
         if phase=='inactive': return
         t=now(); start,end=parse(c['start']),parse(c['end']); prep=max(start,end-timedelta(hours=c['lead']))

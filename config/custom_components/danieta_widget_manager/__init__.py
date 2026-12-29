@@ -10,6 +10,11 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.debounce import Debouncer
 
+try:
+    from .shutdown_probe import install_probe
+except ImportError:
+    install_probe = None
+
 from .api import WorkerClient
 from .api import WorkerError
 from .const import (
@@ -25,6 +30,11 @@ _LOGGER = logging.getLogger(__name__)
 async def async_setup(hass: HomeAssistant, config: dict) -> bool:
     hass.data.setdefault(DOMAIN, {})
     async_register_websocket_commands(hass)
+    if install_probe is not None:
+        try:
+            install_probe(hass)
+        except Exception:
+            _LOGGER.warning("Diagnóstico de parada inactivo")
     return True
 
 
@@ -48,14 +58,23 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     entry.runtime_data = runtime
     await runtime.async_refresh()
 
+    closed = False
+
+    def _closing() -> bool:
+        return closed or hass.is_stopping
+
     async def _rematerialize() -> None:
+        if _closing():
+            return
         changed = False
         await runtime.async_refresh()
-        if runtime.last_error: return
+        if _closing() or runtime.last_error: return
         def signature(collection):
             return ([(item['entityId'],item.get('source','explicit')) for item in collection.get('items',[])],
                     [(section.get('id'),signature(section)) for section in collection.get('sections',[])])
         for source in list(runtime.cached_collections):
+            if _closing():
+                return
             if not source.get("rules") and not any(s.get("rules") for s in source.get("sections",[])):
                 continue
             materialized = materialize_collection(hass, source)
@@ -66,12 +85,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
                 changed = True
             except WorkerError as err:
                 runtime.last_error = str(err)
-                _LOGGER.warning("No se pudo rematerializar la colección %s: %s", source.get("id"), err)
-        if changed:
+                _LOGGER.warning("No se pudo rematerializar la colecciÃƒÂ³n %s: %s", source.get("id"), err)
+        if changed and not _closing():
             await runtime.async_refresh()
+            if _closing():
+                return
             await runtime.client.event(
                 runtime.home_id, str(uuid4()), runtime.revision, "collections_changed"
             )
+            if _closing():
+                return
             hass.bus.async_fire(EVENT_COLLECTIONS_CHANGED,{"home_id":runtime.home_id,"revision":runtime.revision})
 
     debouncer = Debouncer(
@@ -79,7 +102,18 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     )
     @callback
     def _schedule_rematerialization(_event) -> None:
-        hass.async_create_task(debouncer.async_call())
+        if not _closing():
+            hass.async_create_task(debouncer.async_call())
+
+    @callback
+    def _close(_event=None) -> None:
+        nonlocal closed
+        if not closed:
+            closed = True
+            debouncer.async_shutdown()
+
+    entry.async_on_unload(_close)
+    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _close))
 
     for event_type in (
         "entity_registry_updated",
@@ -90,10 +124,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     ):
         entry.async_on_unload(hass.bus.async_listen(event_type, _schedule_rematerialization))
 
-    async def _shutdown(_event) -> None:
-        await store.async_save({"collections": runtime.cached_collections, "revision": runtime.revision})
-
-    entry.async_on_unload(hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, _shutdown))
+    # RuntimeData.async_refresh already persists each successful fetch.
     return True
 
 

@@ -3,6 +3,11 @@ views:
   - title: Roomba
     path: limpieza
     type: sections
+    header:
+      card:
+        type: custom:danieta-navigation
+        page: legacy
+        heading: Limpieza
     max_columns: 2
     sections:
       - type: grid
@@ -24,6 +29,11 @@ views:
     path: actividad
     icon: mdi:map-clock
     type: sections
+    header:
+      card:
+        type: custom:danieta-navigation
+        page: legacy
+        heading: Mapas e historial
     max_columns: 2
     sections:
       - type: grid
@@ -42,6 +52,11 @@ views:
     path: mantenimiento
     icon: mdi:tools
     type: sections
+    header:
+      card:
+        type: custom:danieta-navigation
+        page: legacy
+        heading: Mantenimiento
     max_columns: 1
     sections:
       - type: grid

@@ -18,16 +18,26 @@ const uid = () => (crypto.randomUUID ? crypto.randomUUID().replaceAll("-","") : 
 class ProgramadorCard extends HTMLElement {
   constructor(){super();this.attachShadow({mode:"open"});this.data=null;this.inventory={entities:[],areas:[]};this.tab="automations";this.filter={q:"",category:"",status:"all"};this.editor=null;this.importer=false;this.importText="";this.notice="";this.busy=false;this.error="";}
   setConfig(config){this.config=config||{};}
-  set hass(value){this._hass=value;if(!this.loaded)this.load();}
+  set hass(value){this._hass=value;if(!this.loaded&&!this.reading&&!this.error)this.load();}
   getCardSize(){return 8;}
-  connectedCallback(){this.timer=setInterval(()=>this.load(false),15000);}
-  disconnectedCallback(){clearInterval(this.timer);}
-  async load(showBusy=true){
-    if(!this._hass||(!showBusy&&this.editor))return; if(showBusy)this.busy=true;
+  connectedCallback(){watchVisible(this,()=>{
+      if(!this.busy&&!this.reading&&!this.editor&&!this.importer&&!this.shadowRoot.activeElement?.matches('input,textarea,select'))this.load(false,true)
+    });}
+  disconnectedCallback(){this.stopWatch?.();}
+  async load(showBusy=true,background=false){
+    if(!this._hass||(!showBusy&&this.editor))return; const ticket=this.reading=Symbol()
+    if(showBusy)this.busy=true;
     try{
-      const [data,inventory]=await Promise.all([this._hass.callWS({type:"programador/list"}),this._hass.callWS({type:"programador/inventory"})]);
+      const [data,inventory]=await Promise.all([this._hass.callWS({type:"programador/list"}),background&&this.loaded?this.inventory:this._hass.callWS({type:"programador/inventory"})]);
+      if(this.reading!==ticket||background&&(this.editor||this.importer||this.busy||this.shadowRoot.activeElement?.matches('input,textarea,select')))return
       this.data=data;this.inventory=inventory;this.loaded=true;this.error="";
-    }catch(err){this.error=err.message||String(err);}finally{this.busy=false;this.render();}
+     }catch(err){if(this.reading===ticket)this.error=err.message||String(err)}
+    finally{if(this.reading===ticket){
+      this.reading=null
+      if(!background||!(this.editor||this.importer||this.busy||this.shadowRoot.activeElement?.matches('input,textarea,select'))){
+        this.busy=false;this.render()
+      }
+    }}
   }
   async refreshInventory(renderAfter=true){
     if(!this._hass)return;
@@ -218,3 +228,17 @@ class ProgramadorCard extends HTMLElement {
 }
 customElements.define("programador-card",ProgramadorCard);
 window.customCards=window.customCards||[];window.customCards.push({type:"programador-card",name:"Programador de Automatizaciones",description:"CRUD y ejecución de programaciones horarias y manuales persistentes"});
+
+function watchVisible(card,read){
+ card.stopWatch?.()
+ let timer
+ const tick=()=>{if(card.isConnected&&!document.hidden)read()}
+ const reset=()=>{
+   clearInterval(timer)
+   if(!document.hidden)timer=setInterval(tick,15000)
+ }
+ const changed=()=>{reset();tick()}
+ document.addEventListener('visibilitychange',changed)
+ reset()
+ card.stopWatch=()=>{clearInterval(timer);document.removeEventListener('visibilitychange',changed)}
+}

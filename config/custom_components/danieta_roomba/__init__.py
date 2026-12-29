@@ -42,10 +42,15 @@ async def async_setup(hass, config):
 
     @callback
     def publish(event=None):
+        if event and event.event_type == "entity_registry_updated":
+            if ROBOT not in (event.data.get("entity_id"), event.data.get("old_entity_id")):
+                return
         attrs = {key: state(entity) for key, entity in SENSORS.items()}
         attrs.update(areas=mapped(hass), defaults=DEFAULTS, icon="mdi:robot-vacuum",
                      friendly_name="Roomba", modo=state(MODE), robot=ROBOT, battery_id=SENSORS["bateria"])
-        hass.states.async_set("sensor.danieta_roomba", state(ROBOT), attrs)
+        previous = hass.states.get("sensor.danieta_roomba")
+        if previous is None or previous.state != state(ROBOT) or previous.attributes != attrs:
+            hass.states.async_set("sensor.danieta_roomba", state(ROBOT), attrs)
 
     async_track_state_change_event(hass, [ROBOT, MODE, *SENSORS.values()], publish)
     hass.bus.async_listen("entity_registry_updated", publish)
@@ -106,8 +111,9 @@ async def async_setup(hass, config):
             rooms = data.get("areas", [])
             whole = data.get("vivienda", False)
             def check_rooms():
+                linked = mapped(hass) if rooms else {}
                 if (type(whole) is not bool or not isinstance(rooms, list) or whole == bool(rooms)
-                        or not all(isinstance(r, str) and r in mapped(hass) for r in rooms)):
+                        or not all(isinstance(r, str) and r in linked for r in rooms)):
                     skip("Selecciona la vivienda o áreas vinculadas")
             check_rooms()
             parts = []

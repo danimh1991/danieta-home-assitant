@@ -15,7 +15,14 @@ views:
     show_name: false
   - type: entity
     entity: person.daniel_martinez
-    show_name: false
+    show_name: true
+    name: Presencia
+    visibility:
+    - condition: state
+      entity: person.daniel_martinez
+      state_not:
+      - unknown
+      - unavailable
   - type: entity
     entity: sensor.casa_luces_encendidas
     show_name: true
@@ -32,7 +39,7 @@ views:
 
         {% set u = state_attr(''sensor.casa_luces_encendidas'',''sin_confirmar'') | int(-1) %} {% if u > 0 %}⚠ Luces sin confirmar · {{ u }} {%
         elif u < 0 or not state_attr(''sensor.casa_luces_encendidas'',''luces'') %}Iluminación sin datos {% elif states(''sensor.programador_vacaciones'')
-        in [''active'',''preparing'',''returning''] %}Vacaciones en curso {% else %}Bienvenido a casa.{% endif %}'
+        in [''active'',''preparing'',''returning''] %}Vacaciones en curso {% else %}Resumen de la casa{% endif %}'
     - type: custom:danieta-roomba
       quick: true
       grid_options:
@@ -128,6 +135,26 @@ views:
         - type: target-temperature
         - type: climate-hvac-modes
         - type: climate-fan-modes
+      - type: grid
+        columns: 2
+        square: false
+        grid_options:
+          columns: full
+        cards:
+        - type: tile
+          entity: light.salon_lampara
+          name: Lámpara
+          icon: mdi:lightbulb
+          color: amber
+          tap_action:
+            action: toggle
+        - type: tile
+          entity: light.salon_lamparita
+          name: Lamparita
+          icon: mdi:lightbulb
+          color: amber
+          tap_action:
+            action: toggle
       - type: custom:auto-entities
         show_empty: false
         card:
@@ -145,6 +172,14 @@ views:
               color: amber
               tap_action:
                 action: toggle
+          exclude:
+          - entity_id: switch.salon_lampara_enchufe
+          - entity_id: switch.salon_lamparita_enchufe
+          - entity_id: light.salon_lampara
+          - entity_id: light.salon_lamparita
+          - entity_id: light.salon_lampara_enchufe
+          - entity_id: light.salon_lampara_enchufe_2
+          - entity_id: light.salon_lamparas
         grid_options:
           columns: full
       - type: tile
@@ -396,7 +431,7 @@ views:
           columns: full
       - type: tile
         entity: cover.extractor_bano
-        name: Extractor · apertura calibrada
+        name: Extractor · 0 % cerrado · 100 % abierto
         features:
         - type: cover-position
         grid_options:
@@ -407,6 +442,8 @@ views:
           name: Abrir al límite
           icon: mdi:fan
           tap_action:
+            confirmation:
+              text: ¿Abrir el extractor al 100 % del recorrido calibrado?
             action: perform-action
             perform_action: cover.set_cover_position
             target:
@@ -417,6 +454,8 @@ views:
           name: Cerrar al límite
           icon: mdi:fan-off
           tap_action:
+            confirmation:
+              text: ¿Cerrar el extractor hasta el límite calibrado?
             action: perform-action
             perform_action: cover.set_cover_position
             target:
@@ -438,14 +477,6 @@ views:
         tap_action:
           action: navigate
           navigation_path: /mi-casa-yaml/historico-extractor
-      - type: entities
-        title: Escenas Tuya · control físico (sin calibración)
-        show_header_toggle: false
-        entities:
-        - scene.bano_pasillo_extractor
-        - scene.bano_pasillo_extractor_10
-        - scene.bano_pasillo_extractor_30
-        - scene.bano_pasillo_extractor_cerrar
     - type: custom:expander-card
       title: Baño habitación
       expanded: false
@@ -656,8 +687,9 @@ views:
   sections:
   - type: grid
     cards:
-    - type: markdown
-      content: '**Accesos rápidos** · Las acciones de limpieza y multimedia están en Casa.'
+    - type: custom:danieta-agenda
+      grid_options:
+        columns: full
   header:
     card:
       type: custom:danieta-navigation
@@ -689,7 +721,7 @@ views:
         columns: 8
     - type: tile
       entity: sensor.casa_potencia_monitorizada
-      name: Potencia monitorizada
+      name: Potencia de 3 equipos
       grid_options:
         columns: 8
     - type: tile
@@ -719,19 +751,8 @@ views:
   - type: grid
     cards:
     - type: heading
-      heading: Luces actualmente encendidas
+      heading: Estado de las luces
       icon: mdi:lightbulb-on
-    - type: custom:auto-entities
-      show_empty: false
-      card:
-        type: entities
-        show_header_toggle: false
-      filter:
-        include:
-        - label: Iluminación
-          state: 'on'
-      sort:
-        method: name
     - type: markdown
       content: "{% set n = states('sensor.casa_luces_encendidas') | int(-1) %} {% set ids = state_attr('sensor.casa_luces_encendidas','luces')\
         \ or [] %} {% set u = state_attr('sensor.casa_luces_encendidas','sin_confirmar') | int(-1) %} {% if n < 0 or u < 0 or not ids or n+u >\
@@ -746,6 +767,29 @@ views:
       icon: mdi:floor-plan
       grid_options:
         columns: full
+    - type: heading
+      heading: Salón
+      icon: mdi:sofa
+    - type: grid
+      columns: 2
+      square: false
+      grid_options:
+        columns: full
+      cards:
+      - type: tile
+        entity: light.salon_lampara
+        name: Lámpara
+        icon: mdi:lightbulb
+        color: amber
+        tap_action:
+          action: toggle
+      - type: tile
+        entity: light.salon_lamparita
+        name: Lamparita
+        icon: mdi:lightbulb
+        color: amber
+        tap_action:
+          action: toggle
     - type: custom:auto-entities
       show_empty: false
       card:
@@ -756,6 +800,14 @@ views:
         include:
         - area: Salón
           label: Iluminación
+        exclude:
+        - entity_id: switch.salon_lampara_enchufe
+        - entity_id: switch.salon_lamparita_enchufe
+        - entity_id: light.salon_lampara
+        - entity_id: light.salon_lamparita
+        - entity_id: light.salon_lampara_enchufe
+        - entity_id: light.salon_lampara_enchufe_2
+        - entity_id: light.salon_lamparas
       grid_options:
         columns: 12
     - type: custom:auto-entities
@@ -874,6 +926,12 @@ views:
     - type: heading
       heading: Termostatos
       icon: mdi:thermostat
+    - type: markdown
+      content: >-
+        La temperatura de cada estancia es la lectura del termostato. Los botones − y + cambian su objetivo.
+        {% if states('sensor.programador_vacaciones') in ['active','preparing','returning'] %}
+        **Vacaciones en curso.** Revisa el plan de clima antes de cambiar una consigna.
+        {% endif %}
     - type: custom:auto-entities
       card:
         type: grid
@@ -970,6 +1028,14 @@ views:
     - type: heading
       heading: Control de toldos
       icon: mdi:awning
+    - type: markdown
+      content: |-
+        **0 % recogido · 100 % extendido**
+
+        {% for id, nombre in [('cover.salon_awning_0001','Salón'),('cover.dormitorio_awning_0002','Dormitorio')] %}
+        {% set p = state_attr(id,'current_position') %}
+        - {{ nombre }} · {{ {'opening':'Extendiendo','closing':'Recogiendo','closed':'Recogido','open':'Desplegado'}.get(states(id),'Sin lectura') }}{% if has_value(id) and is_number(p) %} · {{ p }} %{% endif %}
+        {% endfor %}
     - type: button
       icon: mdi:stop-circle
       name: Parar ambos
@@ -1065,7 +1131,7 @@ views:
       icon: mdi:flash
     - type: tile
       entity: sensor.casa_potencia_monitorizada
-      name: Potencia actual
+      name: Potencia · 3 equipos
     - type: tile
       entity: sensor.casa_consumo_diario
       name: Hoy
@@ -1091,10 +1157,10 @@ views:
       entity: sensor.casa_coste_electricidad_ano
       name: Coste anual
     - type: markdown
-      content: 'Los valores corresponden exclusivamente a los dispositivos monitorizados.
+      content: |-
+        **Lámpara, Lamparita y Espejo** · Solo estos tres equipos forman el total. La potencia usa una lectura por equipo y admite respaldo local en los dos enchufes.
 
-
-        Los tres costes simples usan el precio base actual del kWh, sin costes fijos adicionales.'
+        Los costes son estimaciones al precio base actual, sin costes fijos. El contador del espejo ha registrado saltos que pueden inflar los kWh y los costes. Contrasta los datos con la gráfica diaria.
   - type: grid
     column_span: 2
     cards:
@@ -1177,60 +1243,15 @@ views:
     - type: heading
       heading: Consumo histórico
       icon: mdi:chart-bar
-    - type: custom:plotly-graph
+    - type: custom:danieta-daily-energy
       title: Energía diaria por dispositivo
-      hours_to_show: 30d
-      refresh_interval: 300
       entities:
       - entity: sensor.salon_lampara_energia_total
         name: Lámpara
-        statistic: change
-        period: day
-        type: bar
-        marker:
-          color: '#e58a35'
       - entity: sensor.salon_lamparita_energia_total
         name: Lamparita
-        statistic: change
-        period: day
-        type: bar
-        marker:
-          color: '#3489cf'
       - entity: sensor.bano_habitacion_espejo_bano_energia_total
         name: Espejo
-        statistic: change
-        period: day
-        type: bar
-        marker:
-          color: '#42a584'
-      layout:
-        height: 400
-        dragmode: pan
-        hovermode: x unified
-        showlegend: true
-        legend:
-          orientation: h
-          x: 0
-          y: -0.19
-          yanchor: top
-        xaxis:
-          rangeselector:
-            buttons:
-            - count: 7
-              step: day
-              label: Semana
-            - count: 1
-              step: month
-              label: Mes
-            - count: 1
-              step: year
-              label: Año
-        barmode: stack
-        yaxis:
-          title:
-            text: kWh
-        margin:
-          b: 115
       grid_options:
         columns: full
     - type: markdown
@@ -1310,23 +1331,15 @@ views:
         - sensor.bano_habitacion_espejo_bano_energia_total
   - type: grid
     cards:
-    - type: heading
-      heading: Medidores detectados
-      icon: mdi:flash
-    - type: custom:auto-entities
-      card:
-        type: entities
-        title: Todos los medidores de potencia
-        show_header_toggle: false
-      filter:
-        include:
-        - domain: sensor
-          attributes:
-            device_class: power
-        exclude:
-        - entity_id: sensor.casa_potencia_monitorizada
-      sort:
-        method: name
+    - type: markdown
+      content: |-
+        **Lecturas de potencia utilizadas**
+
+        {% for id, nombre in [('sensor.salon_lampara_potencia','Lámpara'),('sensor.salon_lamparita_potencia','Lamparita'),('sensor.bano_habitacion_espejo_bano_potencia','Espejo')] %}
+        {% set base = is_number(states(id)) and state_attr(id,'unit_of_measurement') == 'W' %}
+        {% set src = id if base or nombre == 'Espejo' else id ~ '_2' %}
+        - {{ nombre }} · {% if is_number(states(src)) and state_attr(src,'unit_of_measurement') == 'W' %}{{ states(src) }} W{% if not base %} · respaldo local{% endif %}{% else %}Sin lectura{% endif %}
+        {% endfor %}
   header:
     card:
       type: custom:danieta-navigation
@@ -1564,7 +1577,7 @@ views:
     - type: heading
       heading: Histórico del servidor
       icon: mdi:chart-line
-    - type: custom:plotly-graph
+    - type: custom:danieta-near-plot
       title: CPU y RAM
       hours_to_show: 24
       refresh_interval: 120
@@ -1609,7 +1622,7 @@ views:
             text: '%'
       grid_options:
         columns: full
-    - type: custom:plotly-graph
+    - type: custom:danieta-near-plot
       title: Temperaturas
       hours_to_show: 24
       refresh_interval: 120
@@ -1720,6 +1733,10 @@ views:
         - domain: scene
         exclude:
         - state: unavailable
+        - entity_id: scene.bano_pasillo_extractor
+        - entity_id: scene.bano_pasillo_extractor_10
+        - entity_id: scene.bano_pasillo_extractor_30
+        - entity_id: scene.bano_pasillo_extractor_cerrar
       sort:
         method: name
       else:
@@ -1945,7 +1962,7 @@ views:
           - Baño
       grid_options:
         columns: full
-    - type: custom:plotly-graph
+    - type: custom:danieta-near-plot
       title: Válvulas activas a la vez
       hours_to_show: current_day
       refresh_interval: 60
@@ -2077,7 +2094,7 @@ views:
     - type: heading
       heading: Análisis individual
       icon: mdi:chart-timeline-variant
-    - type: custom:expander-card
+    - type: custom:danieta-room-history
       title: Salón
       expanded: false
       grid_options:
@@ -2182,7 +2199,7 @@ views:
 
 
           Positivo = el termostato mide más que el sensor.'
-    - type: custom:expander-card
+    - type: custom:danieta-room-history
       title: Dormitorio
       expanded: false
       grid_options:
@@ -2287,7 +2304,7 @@ views:
 
 
           Positivo = el termostato mide más que el sensor.'
-    - type: custom:expander-card
+    - type: custom:danieta-room-history
       title: Gonzalo
       expanded: false
       grid_options:
@@ -2392,7 +2409,7 @@ views:
 
 
           Positivo = el termostato mide más que el sensor.'
-    - type: custom:expander-card
+    - type: custom:danieta-room-history
       title: Despacho
       expanded: false
       grid_options:
@@ -2497,7 +2514,7 @@ views:
 
 
           Positivo = el termostato mide más que el sensor.'
-    - type: custom:expander-card
+    - type: custom:danieta-room-history
       title: Baño pasillo
       expanded: false
       grid_options:

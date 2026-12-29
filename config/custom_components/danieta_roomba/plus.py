@@ -54,16 +54,44 @@ async def setup_plus(hass):
         rows = catalog(hass)
         care = sorted(s.entity_id for s in hass.states.async_all("sensor")
                       if s.entity_id.startswith("sensor.bicho_prime_part_"))
-        hass.states.async_set(CATALOG, str(len(rows)), {
+        attrs = {
             "friendly_name": "Escenas de limpieza", "icon": "mdi:star-circle-outline",
             "items": rows, "plus": PLUS, **INFO, "care": INFO["care"] + care,
             **{k: prefs[k] for k in ("order", "stars", "confirm", "alerts")},
-        })
+        }
+        previous = hass.states.get(CATALOG)
+        if previous is None or previous.state != str(len(rows)) or previous.attributes != attrs:
+            hass.states.async_set(CATALOG, str(len(rows)), attrs)
 
     @callback
     def changed(event):
         eid = event.data.get("entity_id","")
-        if eid.startswith(("button.bicho_favorite_", "sensor.bicho_prime_part_")):
+        if not eid.startswith(("button.bicho_favorite_", "sensor.bicho_prime_part_")):
+            return
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        if old is not None and new is not None:
+            # The parts list contains only IDs, never the consumable counters.
+            if eid.startswith("sensor.bicho_prime_part_"):
+                return
+            keys = ("favorite_id", "icon", "friendly_name")
+            if ((old.state == "unavailable") == (new.state == "unavailable")
+                    and all(old.attributes.get(k) == new.attributes.get(k) for k in keys)):
+                return
+        publish()
+
+    @callback
+    def plus_changed(event):
+        old, new = event.data.get("old_state"), event.data.get("new_state")
+        missing = ("unavailable", "unknown")
+        if (old is not None and new is not None
+                and (old.state in missing) == (new.state in missing)
+                and old.attributes.get("favorites") == new.attributes.get("favorites")):
+            return
+        publish()
+
+    @callback
+    def service_changed(event):
+        if event.data.get("domain") == "roomba_plus" and event.data.get("service") == "run_favorite":
             publish()
 
     async def notify(event=None):
@@ -115,7 +143,9 @@ async def setup_plus(hass):
 
     async_register_admin_service(hass, "danieta_roomba", "preferencias", configure,
         schema=vol.Schema({vol.Required("op"): str, vol.Optional("id"): str, vol.Optional("value"): bool}))
-    async_track_state_change_event(hass, [PLUS], publish)
+    async_track_state_change_event(hass, [PLUS], plus_changed)
+    hass.bus.async_listen("service_registered", service_changed)
+    hass.bus.async_listen("service_removed", service_changed)
     async_track_state_change_event(hass, DUE, notify)
     hass.bus.async_listen("state_changed", changed)
     hass.bus.async_listen_once("homeassistant_started", publish)

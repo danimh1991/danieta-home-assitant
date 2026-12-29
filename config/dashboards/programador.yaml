@@ -10,6 +10,11 @@ views:
     path: climatizacion
     icon: mdi:sun-snowflake
     type: sections
+    header:
+      card:
+        type: custom:danieta-navigation
+        page: legacy
+        heading: Climatización
     max_columns: 2
     sections:
       - type: grid
